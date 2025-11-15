@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blog Management - Admin - LumaStudy</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div id="header-container"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div class="page-header-content">
+        <h1>Blog Management</h1>
+        <p>Create and manage blog posts</p>
+      </div>
+      <div class="page-header-actions">
+        <a href="admin-dashboard.html" class="btn btn-secondary">Back to Dashboard</a>
+        <button id="createPostBtn" class="btn btn-primary">Create New Post</button>
+      </div>
+    </div>
+
+    <div class="admin-toolbar glass-card">
+      <div class="toolbar-section">
+        <input 
+          type="search" 
+          id="searchPosts" 
+          placeholder="Search posts..."
+          class="search-input"
+        >
+      </div>
+      <div class="toolbar-section">
+        <select id="filterStatus" class="filter-select">
+          <option value="all">All Posts</option>
+          <option value="published">Published</option>
+          <option value="draft">Draft</option>
+          <option value="scheduled">Scheduled</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="postsContainer" class="admin-table-container glass-card">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Author</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>Views</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="postsTableBody">
+          <tr class="empty-state">
+            <td colspan="6">
+              <div class="empty-state-content">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="currentColor" opacity="0.3">
+                  <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                </svg>
+                <p>No blog posts yet</p>
+                <button class="btn btn-primary" onclick="document.getElementById('createPostBtn').click()">
+                  Create Your First Post
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <div id="footer-container"></div>
+
+  <!-- Create/Edit Post Modal -->
+  <div id="postModal" class="modal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-container glass-card">
+      <div class="modal-header">
+        <h2 id="modalTitle">Create New Post</h2>
+        <button class="modal-close" onclick="closePostModal()">×</button>
+      </div>
+      <form id="postForm" class="modal-body">
+        <div class="form-group">
+          <label for="postTitle">Post Title</label>
+          <input 
+            type="text" 
+            id="postTitle" 
+            placeholder="Enter post title"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="postSlug">URL Slug</label>
+          <input 
+            type="text" 
+            id="postSlug" 
+            placeholder="post-url-slug"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="postExcerpt">Excerpt</label>
+          <textarea 
+            id="postExcerpt" 
+            rows="3"
+            placeholder="Brief description of the post"
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="postContent">Content</label>
+          <textarea 
+            id="postContent" 
+            rows="10"
+            placeholder="Write your post content here..."
+            required
+          ></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="postAuthor">Author</label>
+            <input 
+              type="text" 
+              id="postAuthor" 
+              placeholder="Author name"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="postCategory">Category</label>
+            <select id="postCategory">
+              <option value="study-tips">Study Tips</option>
+              <option value="productivity">Productivity</option>
+              <option value="mental-health">Mental Health</option>
+              <option value="features">Features</option>
+              <option value="updates">Updates</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="postStatus">Status</label>
+          <select id="postStatus">
+            <option value="draft">Draft</option>
+            <option value="published">Published</option>
+            <option value="scheduled">Scheduled</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closePostModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Post</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../script.js"></script>
+  <script>
+    // Load components
+    loadComponent('header', document.getElementById('header-container'));
+    loadComponent('footer', document.getElementById('footer-container'));
+
+    // Check admin authentication
+    function checkAdminAuth() {
+      const adminSession = localStorage.getItem('luma_admin_session');
+      if (!adminSession) {
+        window.location.href = 'admin-login.html';
+        return false;
+      }
+      return true;
+    }
+
+    // Initialize blog posts storage
+    function initBlogPosts() {
+      if (!localStorage.getItem('luma_blog_posts')) {
+        localStorage.setItem('luma_blog_posts', JSON.stringify({ posts: [] }));
+      }
+    }
+
+    // Load blog posts
+    function loadBlogPosts() {
+      const data = JSON.parse(localStorage.getItem('luma_blog_posts') || '{"posts":[]}');
+      const tbody = document.getElementById('postsTableBody');
+      
+      if (data.posts.length === 0) {
+        tbody.innerHTML = `
+          <tr class="empty-state">
+            <td colspan="6">
+              <div class="empty-state-content">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="currentColor" opacity="0.3">
+                  <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                </svg>
+                <p>No blog posts yet</p>
+                <button class="btn btn-primary" onclick="document.getElementById('createPostBtn').click()">
+                  Create Your First Post
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = data.posts.map(post => `
+        <tr>
+          <td><strong>${post.title}</strong></td>
+          <td>${post.author}</td>
+          <td><span class="status-badge status-${post.status}">${post.status}</span></td>
+          <td>${new Date(post.createdAt).toLocaleDateString()}</td>
+          <td>${post.views || 0}</td>
+          <td>
+            <button class="btn-icon" onclick="editPost('${post.id}')" title="Edit">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+              </svg>
+            </button>
+            <button class="btn-icon" onclick="deletePost('${post.id}')" title="Delete">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+              </svg>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Open post modal
+    function openPostModal(postId = null) {
+      const modal = document.getElementById('postModal');
+      const form = document.getElementById('postForm');
+      
+      if (postId) {
+        // Edit mode
+        const data = JSON.parse(localStorage.getItem('luma_blog_posts'));
+        const post = data.posts.find(p => p.id === postId);
+        
+        document.getElementById('modalTitle').textContent = 'Edit Post';
+        document.getElementById('postTitle').value = post.title;
+        document.getElementById('postSlug').value = post.slug;
+        document.getElementById('postExcerpt').value = post.excerpt;
+        document.getElementById('postContent').value = post.content;
+        document.getElementById('postAuthor').value = post.author;
+        document.getElementById('postCategory').value = post.category;
+        document.getElementById('postStatus').value = post.status;
+        
+        form.dataset.editId = postId;
+      } else {
+        // Create mode
+        document.getElementById('modalTitle').textContent = 'Create New Post';
+        form.reset();
+        delete form.dataset.editId;
+      }
+      
+      modal.classList.add('active');
+    }
+
+    // Close post modal
+    function closePostModal() {
+      document.getElementById('postModal').classList.remove('active');
+      document.getElementById('postForm').reset();
+    }
+
+    // Save post
+    document.getElementById('postForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const data = JSON.parse(localStorage.getItem('luma_blog_posts'));
+      const editId = this.dataset.editId;
+      
+      const post = {
+        id: editId || 'post_' + Date.now(),
+        title: document.getElementById('postTitle').value,
+        slug: document.getElementById('postSlug').value,
+        excerpt: document.getElementById('postExcerpt').value,
+        content: document.getElementById('postContent').value,
+        author: document.getElementById('postAuthor').value,
+        category: document.getElementById('postCategory').value,
+        status: document.getElementById('postStatus').value,
+        views: 0,
+        createdAt: editId ? data.posts.find(p => p.id === editId).createdAt : Date.now(),
+        updatedAt: Date.now()
+      };
+      
+      if (editId) {
+        const index = data.posts.findIndex(p => p.id === editId);
+        data.posts[index] = post;
+      } else {
+        data.posts.unshift(post);
+      }
+      
+      localStorage.setItem('luma_blog_posts', JSON.stringify(data));
+      closePostModal();
+      loadBlogPosts();
+    });
+
+    // Edit post
+    function editPost(postId) {
+      openPostModal(postId);
+    }
+
+    // Delete post
+    function deletePost(postId) {
+      if (confirm('Are you sure you want to delete this post?')) {
+        const data = JSON.parse(localStorage.getItem('luma_blog_posts'));
+        data.posts = data.posts.filter(p => p.id !== postId);
+        localStorage.setItem('luma_blog_posts', JSON.stringify(data));
+        loadBlogPosts();
+      }
+    }
+
+    // Create post button
+    document.getElementById('createPostBtn').addEventListener('click', () => openPostModal());
+
+    // Initialize
+    if (checkAdminAuth()) {
+      initBlogPosts();
+      loadBlogPosts();
+    }
+  </script>
+</body>
+</html>

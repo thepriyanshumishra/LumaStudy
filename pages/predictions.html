@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Predictions - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+    
+    <main class="page-content">
+        <div class="page-hero">
+            <h1 class="page-title">🔮 Study Predictions</h1>
+            <p class="page-subtitle">AI-powered insights for optimal study times</p>
+        </div>
+
+        <!-- Prediction Cards -->
+        <div class="glass-card predictions-container">
+            <h2>Personalized Recommendations</h2>
+            <p class="section-subtitle">Based on your study patterns and performance</p>
+            <div id="predictionCards" class="prediction-cards">
+                <p class="empty-state">Complete more study sessions to generate predictions!</p>
+            </div>
+        </div>
+
+        <!-- Best Study Times -->
+        <div class="glass-card predictions-container">
+            <h2>Your Best Study Times</h2>
+            <p class="section-subtitle">When you're most productive based on historical data</p>
+            <div id="bestTimes" class="prediction-cards">
+                <p class="empty-state">Not enough data yet. Keep studying to discover your optimal times!</p>
+            </div>
+        </div>
+
+        <!-- Personalized Recommendations -->
+        <div class="glass-card predictions-container">
+            <h2>Smart Recommendations</h2>
+            <p class="section-subtitle">Actionable insights to improve your study effectiveness</p>
+            <div id="recommendations" class="recommendations-list">
+                <p class="empty-state">Complete more sessions to get personalized recommendations!</p>
+            </div>
+        </div>
+
+        <!-- Study Pattern Analysis -->
+        <div class="glass-card predictions-container">
+            <h2>Study Pattern Analysis</h2>
+            <p class="section-subtitle">Understanding your learning habits</p>
+            <div id="patternAnalysis" class="pattern-analysis">
+                <p class="empty-state">Analyzing your study patterns...</p>
+            </div>
+        </div>
+
+        <div class="back-link">
+            <a href="analytics.html" class="btn btn-secondary">← Back to Analytics</a>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+    
+    <script src="../script.js"></script>
+    <style>
+        .recommendations-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .recommendation-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+            transition: all 0.3s ease;
+        }
+        
+        .recommendation-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateX(4px);
+        }
+        
+        .recommendation-item.priority-high {
+            border-left-color: #FF8A8A;
+            background: rgba(255, 138, 138, 0.05);
+        }
+        
+        .recommendation-item.priority-medium {
+            border-left-color: #FFD66B;
+            background: rgba(255, 214, 107, 0.05);
+        }
+        
+        .recommendation-item.priority-low {
+            border-left-color: #5EF1D7;
+            background: rgba(94, 241, 215, 0.05);
+        }
+        
+        .recommendation-icon {
+            font-size: 2rem;
+            flex-shrink: 0;
+        }
+        
+        .recommendation-content {
+            flex: 1;
+        }
+        
+        .recommendation-content h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+        
+        .recommendation-content p {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin: 0;
+        }
+        
+        .recommendation-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+        }
+        
+        .priority-high .recommendation-badge {
+            background: rgba(255, 138, 138, 0.2);
+            color: #FF8A8A;
+        }
+        
+        .priority-medium .recommendation-badge {
+            background: rgba(255, 214, 107, 0.2);
+            color: #FFD66B;
+        }
+        
+        .priority-low .recommendation-badge {
+            background: rgba(94, 241, 215, 0.2);
+            color: #5EF1D7;
+        }
+        
+        .pattern-analysis {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        
+        .pattern-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        
+        .pattern-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .pattern-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateY(-4px);
+        }
+        
+        .pattern-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .pattern-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .pattern-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .pattern-description {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+        
+        .pattern-insight {
+            padding: 1.5rem;
+            background: linear-gradient(135deg, rgba(161, 196, 253, 0.1), rgba(94, 241, 215, 0.1));
+            border-radius: 12px;
+            border: 1px solid rgba(161, 196, 253, 0.2);
+        }
+        
+        .pattern-insight h3 {
+            font-size: 1.2rem;
+            margin-bottom: 0.75rem;
+            color: var(--primary);
+        }
+        
+        .pattern-insight p {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin: 0;
+        }
+        
+        @media (max-width: 768px) {
+            .recommendation-item {
+                flex-direction: column;
+                gap: 0.75rem;
+            }
+            
+            .recommendation-badge {
+                align-self: flex-start;
+            }
+            
+            .pattern-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+    <script>
+        function loadPredictions() {
+            const sessionsData = LumaData.getSessions();
+            const quizzesData = LumaData.getQuizzes();
+            
+            if (!sessionsData || !sessionsData.sessions || sessionsData.sessions.length < 5) {
+                return;
+            }
+            
+            // Generate predictions using new analytics functions
+            generateEnhancedPredictions();
+            
+            // Analyze best study times
+            analyzeBestTimes(sessionsData);
+        }
+        
+        function generateEnhancedPredictions() {
+            const predictions = getPerformancePredictions();
+            const patterns = getStudyPatterns();
+            const container = document.getElementById('predictionCards');
+            
+            if (!predictions) {
+                return;
+            }
+            
+            const cards = [];
+            
+            // Optimal session length
+            if (predictions.optimalSessionLength) {
+                cards.push({
+                    icon: '⏱️',
+                    title: 'Optimal Session Length',
+                    description: 'Based on your completed sessions, this is your sweet spot for focused study.',
+                    time: `${predictions.optimalSessionLength} minutes`,
+                    confidence: 'High confidence'
+                });
+            }
+            
+            // Weekly projection
+            if (predictions.projectedWeeklyHours) {
+                cards.push({
+                    icon: '📈',
+                    title: 'Weekly Projection',
+                    description: 'At your current pace, you\'re on track to achieve this much study time this week.',
+                    time: `${predictions.projectedWeeklyHours} hours`,
+                    confidence: predictions.trend === 'improving' ? '📈 Trending up' : predictions.trend === 'declining' ? '📉 Trending down' : '➡️ Stable'
+                });
+            }
+            
+            // Performance trend
+            if (predictions.trend) {
+                const trendEmoji = predictions.trend === 'improving' ? '🚀' : predictions.trend === 'declining' ? '⚠️' : '📊';
+                const trendText = predictions.trend === 'improving' 
+                    ? `Great job! Your study time has increased by ${Math.abs(predictions.trendPercentage)}% recently.`
+                    : predictions.trend === 'declining'
+                    ? `Your study time has decreased by ${Math.abs(predictions.trendPercentage)}%. Let's get back on track!`
+                    : 'Your study time is consistent. Keep up the steady pace!';
+                
+                cards.push({
+                    icon: trendEmoji,
+                    title: 'Performance Trend',
+                    description: trendText,
+                    time: predictions.trend.charAt(0).toUpperCase() + predictions.trend.slice(1),
+                    confidence: 'Based on last 7 days'
+                });
+            }
+            
+            // Quiz performance prediction
+            if (predictions.expectedQuizScore) {
+                const scoreEmoji = predictions.expectedQuizScore >= 80 ? '🌟' : predictions.expectedQuizScore >= 60 ? '👍' : '📚';
+                cards.push({
+                    icon: scoreEmoji,
+                    title: 'Expected Quiz Performance',
+                    description: 'Based on your recent quiz attempts, this is your predicted score range.',
+                    time: `${predictions.expectedQuizScore}%`,
+                    confidence: predictions.quizTrend ? `${predictions.quizTrend} trend` : 'Current average'
+                });
+            }
+            
+            // Best study time recommendation
+            if (predictions.recommendedHour !== undefined) {
+                const hour12 = predictions.recommendedHour % 12 || 12;
+                const ampm = predictions.recommendedHour < 12 ? 'AM' : 'PM';
+                cards.push({
+                    icon: '🕐',
+                    title: 'Recommended Study Time',
+                    description: 'You\'re most productive at this time. Try to schedule important topics during this window.',
+                    time: `${hour12}:00 ${ampm}`,
+                    confidence: 'Based on your patterns'
+                });
+            }
+            
+            // Completion rate insight
+            if (patterns && patterns.completionRate) {
+                const rateEmoji = patterns.completionRate >= 80 ? '✅' : patterns.completionRate >= 60 ? '👌' : '🎯';
+                cards.push({
+                    icon: rateEmoji,
+                    title: 'Session Completion Rate',
+                    description: 'This is how often you complete your planned study sessions. Higher is better!',
+                    time: `${patterns.completionRate}%`,
+                    confidence: `${patterns.totalSessions} sessions analyzed`
+                });
+            }
+            
+            // Streak potential
+            const streak = getCurrentStreak();
+            if (streak > 0) {
+                cards.push({
+                    icon: '🔥',
+                    title: 'Streak Momentum',
+                    description: `You're on a ${streak}-day streak! Keep it going by studying at least once today.`,
+                    time: `${streak} days`,
+                    confidence: 'Current streak'
+                });
+            }
+            
+            container.innerHTML = cards.map(card => `
+                <div class="glass-card prediction-card">
+                    <div class="prediction-icon">${card.icon}</div>
+                    <h3>${card.title}</h3>
+                    <p>${card.description}</p>
+                    <div class="prediction-time">${card.time}</div>
+                    <div class="prediction-confidence">${card.confidence}</div>
+                </div>
+            `).join('');
+        }
+        
+        function generatePredictions(sessionsData, quizzesData) {
+            const container = document.getElementById('predictionCards');
+            const predictions = [];
+            
+            // Calculate average session duration
+            const avgDuration = sessionsData.sessions.reduce((sum, s) => sum + s.duration, 0) / sessionsData.sessions.length;
+            const avgMinutes = Math.round(avgDuration / 60);
+            
+            predictions.push({
+                icon: '⏱️',
+                title: 'Optimal Session Length',
+                description: 'Based on your completed sessions, this is your sweet spot for focused study.',
+                time: `${avgMinutes} minutes`,
+                confidence: 'High confidence'
+            });
+            
+            // Analyze mood patterns
+            const moodStats = getMoodPerformance();
+            let bestMood = null;
+            let maxTime = 0;
+            
+            Object.keys(moodStats).forEach(mood => {
+                if (moodStats[mood].totalTime > maxTime) {
+                    maxTime = moodStats[mood].totalTime;
+                    bestMood = mood;
+                }
+            });
+            
+            if (bestMood) {
+                const moodLabels = {
+                    sleepy: 'sleepy',
+                    stressed: 'stressed',
+                    energized: 'energized',
+                    distracted: 'distracted'
+                };
+                const moodEmojis = {
+                    sleepy: '😴',
+                    stressed: '😰',
+                    energized: '⚡',
+                    distracted: '🤔'
+                };
+                
+                predictions.push({
+                    icon: moodEmojis[bestMood],
+                    title: 'Your Most Productive Mood',
+                    description: `You tend to study most when feeling ${moodLabels[bestMood]}. Try to leverage this state for important topics.`,
+                    time: `${moodStats[bestMood].sessionCount} sessions`,
+                    confidence: 'Medium confidence'
+                });
+            }
+            
+            // Calculate streak potential
+            const streak = getCurrentStreak();
+            if (streak > 0) {
+                predictions.push({
+                    icon: '🔥',
+                    title: 'Streak Momentum',
+                    description: `You're on a ${streak}-day streak! Keep it going by studying at least once today.`,
+                    time: `${streak} days`,
+                    confidence: 'Current streak'
+                });
+            }
+            
+            // Weekly goal prediction
+            const weeklyData = getWeeklyStudyTime();
+            const weeklyTotal = weeklyData.reduce((a, b) => a + b, 0);
+            const weeklyHours = Math.floor(weeklyTotal / 3600);
+            const projectedWeekly = Math.round(weeklyHours * 1.15); // 15% improvement goal
+            
+            if (weeklyHours > 0) {
+                predictions.push({
+                    icon: '📈',
+                    title: 'Weekly Goal Suggestion',
+                    description: 'Based on your current pace, here\'s a realistic goal for next week.',
+                    time: `${projectedWeekly} hours`,
+                    confidence: 'Recommended target'
+                });
+            }
+            
+            // Quiz performance prediction
+            if (quizzesData && quizzesData.attempts && quizzesData.attempts.length > 0) {
+                const avgScore = quizzesData.attempts.reduce((sum, a) => sum + (a.score / a.totalQuestions), 0) / quizzesData.attempts.length;
+                const avgPercentage = Math.round(avgScore * 100);
+                
+                predictions.push({
+                    icon: '🎯',
+                    title: 'Quiz Performance Trend',
+                    description: 'Your average quiz performance. Focus on weak areas to improve this score.',
+                    time: `${avgPercentage}%`,
+                    confidence: 'Current average'
+                });
+            }
+            
+            // Render predictions
+            container.innerHTML = predictions.map(pred => `
+                <div class="glass-card prediction-card">
+                    <div class="prediction-icon">${pred.icon}</div>
+                    <h3>${pred.title}</h3>
+                    <p>${pred.description}</p>
+                    <div class="prediction-time">${pred.time}</div>
+                    <div class="prediction-confidence">${pred.confidence}</div>
+                </div>
+            `).join('');
+        }
+        
+        function analyzeBestTimes(sessionsData) {
+            const container = document.getElementById('bestTimes');
+            
+            // Analyze sessions by hour of day
+            const hourStats = {};
+            
+            sessionsData.sessions.forEach(session => {
+                const date = new Date(session.startTime);
+                const hour = date.getHours();
+                
+                if (!hourStats[hour]) {
+                    hourStats[hour] = {
+                        count: 0,
+                        totalDuration: 0,
+                        completed: 0
+                    };
+                }
+                
+                hourStats[hour].count++;
+                hourStats[hour].totalDuration += session.duration;
+                if (session.completed) hourStats[hour].completed++;
+            });
+            
+            // Find top 3 hours
+            const sortedHours = Object.keys(hourStats)
+                .map(hour => ({
+                    hour: parseInt(hour),
+                    ...hourStats[hour],
+                    avgDuration: hourStats[hour].totalDuration / hourStats[hour].count,
+                    completionRate: (hourStats[hour].completed / hourStats[hour].count) * 100
+                }))
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 3);
+            
+            if (sortedHours.length === 0) {
+                return;
+            }
+            
+            // Analyze day of week
+            const dayStats = {};
+            const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            
+            sessionsData.sessions.forEach(session => {
+                const date = new Date(session.startTime);
+                const day = date.getDay();
+                
+                if (!dayStats[day]) {
+                    dayStats[day] = {
+                        count: 0,
+                        totalDuration: 0
+                    };
+                }
+                
+                dayStats[day].count++;
+                dayStats[day].totalDuration += session.duration;
+            });
+            
+            const bestDay = Object.keys(dayStats)
+                .map(day => ({
+                    day: parseInt(day),
+                    name: dayNames[day],
+                    ...dayStats[day]
+                }))
+                .sort((a, b) => b.totalDuration - a.totalDuration)[0];
+            
+            // Render best times
+            const timeCards = [];
+            
+            // Best hours
+            sortedHours.forEach((hourData, index) => {
+                const hour12 = hourData.hour % 12 || 12;
+                const ampm = hourData.hour < 12 ? 'AM' : 'PM';
+                const timeStr = `${hour12}:00 ${ampm}`;
+                const avgMinutes = Math.round(hourData.avgDuration / 60);
+                
+                let label = '';
+                if (index === 0) label = '🥇 Most Frequent';
+                else if (index === 1) label = '🥈 Second Best';
+                else label = '🥉 Third Best';
+                
+                timeCards.push({
+                    icon: '🕐',
+                    title: timeStr,
+                    description: `You've studied ${hourData.count} times at this hour with an average session of ${avgMinutes} minutes.`,
+                    time: `${hourData.count} sessions`,
+                    confidence: label
+                });
+            });
+            
+            // Best day
+            if (bestDay) {
+                const hours = Math.floor(bestDay.totalDuration / 3600);
+                const minutes = Math.floor((bestDay.totalDuration % 3600) / 60);
+                
+                timeCards.push({
+                    icon: '📅',
+                    title: bestDay.name,
+                    description: `Your most productive day of the week. You've studied ${hours}h ${minutes}m on ${bestDay.name}s.`,
+                    time: `${bestDay.count} sessions`,
+                    confidence: 'Best day of week'
+                });
+            }
+            
+            container.innerHTML = timeCards.map(card => `
+                <div class="glass-card prediction-card">
+                    <div class="prediction-icon">${card.icon}</div>
+                    <h3>${card.title}</h3>
+                    <p>${card.description}</p>
+                    <div class="prediction-time">${card.time}</div>
+                    <div class="prediction-confidence">${card.confidence}</div>
+                </div>
+            `).join('');
+        }
+        
+        // Generate personalized recommendations
+        function generateRecommendations() {
+            const predictions = getPerformancePredictions();
+            const patterns = getStudyPatterns();
+            const moodStats = getMoodPerformance();
+            const container = document.getElementById('recommendations');
+            
+            if (!predictions || !patterns) {
+                return;
+            }
+            
+            const recommendations = [];
+            
+            // Session length recommendation
+            if (patterns.avgSessionMinutes < 20) {
+                recommendations.push({
+                    icon: '⏱️',
+                    title: 'Increase Session Length',
+                    description: `Your average session is ${patterns.avgSessionMinutes} minutes. Try extending to 25-30 minutes for better focus and retention.`,
+                    priority: 'high'
+                });
+            } else if (patterns.avgSessionMinutes > 60) {
+                recommendations.push({
+                    icon: '☕',
+                    title: 'Take More Breaks',
+                    description: `Your sessions average ${patterns.avgSessionMinutes} minutes. Consider breaking them into shorter chunks with breaks to maintain focus.`,
+                    priority: 'medium'
+                });
+            }
+            
+            // Completion rate recommendation
+            if (patterns.completionRate < 70) {
+                recommendations.push({
+                    icon: '🎯',
+                    title: 'Improve Completion Rate',
+                    description: `You complete ${patterns.completionRate}% of your sessions. Try setting more realistic goals or removing distractions.`,
+                    priority: 'high'
+                });
+            }
+            
+            // Trend-based recommendation
+            if (predictions.trend === 'declining') {
+                recommendations.push({
+                    icon: '📉',
+                    title: 'Reverse the Decline',
+                    description: `Your study time has decreased by ${Math.abs(predictions.trendPercentage)}%. Set a small daily goal to rebuild momentum.`,
+                    priority: 'high'
+                });
+            } else if (predictions.trend === 'improving') {
+                recommendations.push({
+                    icon: '🚀',
+                    title: 'Maintain Momentum',
+                    description: `Great progress! Your study time is up ${predictions.trendPercentage}%. Keep this pace sustainable by scheduling regular breaks.`,
+                    priority: 'low'
+                });
+            }
+            
+            // Mood-based recommendation
+            const moodKeys = Object.keys(moodStats);
+            if (moodKeys.length > 0) {
+                let bestMood = null;
+                let maxTime = 0;
+                moodKeys.forEach(mood => {
+                    if (moodStats[mood].totalTime > maxTime) {
+                        maxTime = moodStats[mood].totalTime;
+                        bestMood = mood;
+                    }
+                });
+                
+                if (bestMood) {
+                    const moodLabels = {
+                        sleepy: 'sleepy',
+                        stressed: 'stressed',
+                        energized: 'energized',
+                        distracted: 'distracted'
+                    };
+                    recommendations.push({
+                        icon: '😊',
+                        title: 'Leverage Your Best Mood',
+                        description: `You study most when feeling ${moodLabels[bestMood]}. Try to schedule important topics during these times.`,
+                        priority: 'medium'
+                    });
+                }
+            }
+            
+            // Quiz performance recommendation
+            if (predictions.expectedQuizScore && predictions.expectedQuizScore < 70) {
+                recommendations.push({
+                    icon: '📚',
+                    title: 'Focus on Understanding',
+                    description: `Your quiz average is ${predictions.expectedQuizScore}%. Spend more time on active recall and practice questions.`,
+                    priority: 'high'
+                });
+            }
+            
+            // Time-based recommendation
+            if (patterns.bestHour < 6 || patterns.bestHour > 23) {
+                recommendations.push({
+                    icon: '🌙',
+                    title: 'Consider Your Sleep Schedule',
+                    description: 'You often study late at night or very early. Ensure you\'re getting enough rest for optimal learning.',
+                    priority: 'medium'
+                });
+            }
+            
+            // Consistency recommendation
+            const streak = getCurrentStreak();
+            if (streak === 0) {
+                recommendations.push({
+                    icon: '🔥',
+                    title: 'Build a Streak',
+                    description: 'Start a study streak! Even 15 minutes daily can build a powerful habit and improve retention.',
+                    priority: 'high'
+                });
+            } else if (streak >= 7) {
+                recommendations.push({
+                    icon: '🏆',
+                    title: 'Excellent Consistency',
+                    description: `${streak}-day streak! Your consistency is paying off. Keep it up!`,
+                    priority: 'low'
+                });
+            }
+            
+            // Sort by priority
+            const priorityOrder = { high: 0, medium: 1, low: 2 };
+            recommendations.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
+            
+            if (recommendations.length === 0) {
+                recommendations.push({
+                    icon: '✨',
+                    title: 'You\'re Doing Great!',
+                    description: 'Your study habits are solid. Keep up the excellent work!',
+                    priority: 'low'
+                });
+            }
+            
+            container.innerHTML = recommendations.map(rec => `
+                <div class="recommendation-item priority-${rec.priority}">
+                    <div class="recommendation-icon">${rec.icon}</div>
+                    <div class="recommendation-content">
+                        <h3>${rec.title}</h3>
+                        <p>${rec.description}</p>
+                    </div>
+                    <div class="recommendation-badge">${rec.priority}</div>
+                </div>
+            `).join('');
+        }
+        
+        // Analyze study patterns
+        function analyzePatterns() {
+            const patterns = getStudyPatterns();
+            const container = document.getElementById('patternAnalysis');
+            
+            if (!patterns) {
+                return;
+            }
+            
+            const hour12 = patterns.bestHour % 12 || 12;
+            const ampm = patterns.bestHour < 12 ? 'AM' : 'PM';
+            
+            container.innerHTML = `
+                <div class="pattern-grid">
+                    <div class="pattern-card">
+                        <div class="pattern-icon">🕐</div>
+                        <div class="pattern-label">Peak Hour</div>
+                        <div class="pattern-value">${hour12}:00 ${ampm}</div>
+                        <div class="pattern-description">You study most frequently at this hour</div>
+                    </div>
+                    <div class="pattern-card">
+                        <div class="pattern-icon">📅</div>
+                        <div class="pattern-label">Best Day</div>
+                        <div class="pattern-value">${patterns.bestDay}</div>
+                        <div class="pattern-description">Your most productive day of the week</div>
+                    </div>
+                    <div class="pattern-card">
+                        <div class="pattern-icon">⏱️</div>
+                        <div class="pattern-label">Avg Session</div>
+                        <div class="pattern-value">${patterns.avgSessionMinutes} min</div>
+                        <div class="pattern-description">Your typical study session length</div>
+                    </div>
+                    <div class="pattern-card">
+                        <div class="pattern-icon">✅</div>
+                        <div class="pattern-label">Completion</div>
+                        <div class="pattern-value">${patterns.completionRate}%</div>
+                        <div class="pattern-description">Sessions you complete successfully</div>
+                    </div>
+                </div>
+                <div class="pattern-insight">
+                    <h3>💡 Pattern Insight</h3>
+                    <p>Based on ${patterns.totalSessions} sessions, you tend to study best on ${patterns.bestDay}s around ${hour12}:00 ${ampm}. 
+                    Your average session lasts ${patterns.avgSessionMinutes} minutes with a ${patterns.completionRate}% completion rate.</p>
+                </div>
+            `;
+        }
+        
+        // Load predictions on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPredictions();
+            generateRecommendations();
+            analyzePatterns();
+        });
+    </script>
+</body>
+</html>

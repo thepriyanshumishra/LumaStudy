@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Achievements - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="manifest" href="../manifest.json">
+    <meta name="theme-color" content="#A1C4FD">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="main-content">
+        <div class="container">
+            <!-- Page Header -->
+            <div class="page-header">
+                <h1 class="page-title">🏆 Achievements</h1>
+                <p class="page-subtitle">Track your progress and unlock rewards</p>
+            </div>
+
+            <!-- Level and Stats Overview -->
+            <div class="stats-overview" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                <!-- Level Display -->
+                <div class="level-display glass-card">
+                    <div class="level-badge">
+                        <div class="level-badge-number" id="current-level">1</div>
+                        <div class="level-badge-label">Level</div>
+                    </div>
+                    <div class="level-info">
+                        <div class="level-title" id="level-title">Beginner</div>
+                        <div class="level-xp" id="level-xp">0 / 100 XP</div>
+                        <div class="level-progress-bar">
+                            <div class="level-progress-fill" id="level-progress" style="width: 0%"></div>
+                        </div>
+                        <div class="level-progress-text" id="level-progress-text">0% to next level</div>
+                    </div>
+                </div>
+
+                <!-- Streak Display -->
+                <div class="streak-display glass-card">
+                    <div class="streak-icon">🔥</div>
+                    <div class="streak-info">
+                        <div class="streak-count" id="streak-count">0</div>
+                        <div class="streak-label">Day Streak</div>
+                        <div class="streak-message" id="streak-message">Start studying to build your streak!</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="quick-stats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+                <div class="stats-card glass-card">
+                    <div class="stats-card-value" id="total-achievements">0</div>
+                    <div class="stats-card-label">Achievements</div>
+                </div>
+                <div class="stats-card glass-card">
+                    <div class="stats-card-value" id="total-xp">0</div>
+                    <div class="stats-card-label">Total XP</div>
+                </div>
+                <div class="stats-card glass-card">
+                    <div class="stats-card-value" id="completion-rate">0%</div>
+                    <div class="stats-card-label">Completion</div>
+                </div>
+            </div>
+
+            <!-- Category Filters -->
+            <div class="achievement-categories">
+                <button class="category-filter active" data-category="all">All</button>
+                <button class="category-filter" data-category="study">📚 Study</button>
+                <button class="category-filter" data-category="time">⏰ Time</button>
+                <button class="category-filter" data-category="streak">🔥 Streak</button>
+                <button class="category-filter" data-category="flashcard">🃏 Flashcards</button>
+                <button class="category-filter" data-category="quiz">📝 Quizzes</button>
+                <button class="category-filter" data-category="special">⭐ Special</button>
+            </div>
+
+            <!-- Achievements Grid -->
+            <div class="achievements-grid" id="achievements-grid">
+                <!-- Achievements will be dynamically loaded here -->
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        // Load achievements on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAchievements();
+            updateLevelDisplay();
+            updateStreakDisplay();
+            updateQuickStats();
+            setupCategoryFilters();
+        });
+
+        // Load and display achievements
+        function loadAchievements() {
+            const achievementsGrid = document.getElementById('achievements-grid');
+            const achievements = getAllAchievementsWithProgress();
+            
+            achievementsGrid.innerHTML = '';
+            
+            achievements.forEach(achievement => {
+                const card = createAchievementCard(achievement);
+                achievementsGrid.appendChild(card);
+            });
+        }
+
+        // Create achievement card element
+        function createAchievementCard(achievement) {
+            const card = document.createElement('div');
+            card.className = `achievement-card glass-card ${achievement.unlocked ? 'unlocked' : 'locked'}`;
+            card.dataset.category = achievement.category;
+            
+            let progressHTML = '';
+            if (!achievement.unlocked && achievement.progress !== undefined) {
+                progressHTML = `
+                    <div class="achievement-card-progress">
+                        <div class="achievement-progress-bar">
+                            <div class="achievement-progress-fill" style="width: ${achievement.progress}%"></div>
+                        </div>
+                        <div class="achievement-progress-text">${achievement.progress}%</div>
+                    </div>
+                `;
+                
+                if (achievement.current !== undefined && achievement.target !== undefined) {
+                    progressHTML += `
+                        <div class="achievement-progress-text" style="margin-top: 0.25rem; font-size: 0.75rem;">
+                            ${achievement.current} / ${achievement.target}
+                        </div>
+                    `;
+                }
+            }
+            
+            let unlockedDateHTML = '';
+            if (achievement.unlocked && achievement.unlockedAt) {
+                const date = new Date(achievement.unlockedAt);
+                unlockedDateHTML = `
+                    <div class="achievement-unlocked-date">
+                        ✓ Unlocked ${formatDate(date)}
+                    </div>
+                `;
+            }
+            
+            card.innerHTML = `
+                <div class="achievement-card-icon">${achievement.icon}</div>
+                <div class="achievement-card-content">
+                    <div class="achievement-card-title">${achievement.title}</div>
+                    <div class="achievement-card-description">${achievement.description}</div>
+                    ${progressHTML}
+                    ${unlockedDateHTML}
+                </div>
+            `;
+            
+            return card;
+        }
+
+        // Update level display
+        function updateLevelDisplay() {
+            const gamification = getGamificationData();
+            const levelInfo = getLevelInfo(gamification.xp);
+            
+            document.getElementById('current-level').textContent = levelInfo.level;
+            document.getElementById('level-title').textContent = levelInfo.title;
+            
+            if (levelInfo.isMaxLevel) {
+                document.getElementById('level-xp').textContent = `${levelInfo.currentXP} XP (Max Level)`;
+                document.getElementById('level-progress').style.width = '100%';
+                document.getElementById('level-progress-text').textContent = 'Max Level Reached!';
+            } else {
+                document.getElementById('level-xp').textContent = 
+                    `${levelInfo.xpInCurrentLevel} / ${levelInfo.xpNeededForNextLevel} XP`;
+                document.getElementById('level-progress').style.width = levelInfo.progress + '%';
+                document.getElementById('level-progress-text').textContent = 
+                    `${levelInfo.progress}% to Level ${levelInfo.level + 1}`;
+            }
+        }
+
+        // Update streak display
+        function updateStreakDisplay() {
+            const streak = getCurrentStreak();
+            document.getElementById('streak-count').textContent = streak;
+            
+            let message = '';
+            if (streak === 0) {
+                message = 'Start studying to build your streak!';
+            } else if (streak === 1) {
+                message = 'Great start! Keep it going tomorrow!';
+            } else if (streak < 7) {
+                message = `${7 - streak} more days to reach a week!`;
+            } else if (streak < 30) {
+                message = `${30 - streak} more days to reach a month!`;
+            } else {
+                message = 'Amazing dedication! Keep it up!';
+            }
+            
+            document.getElementById('streak-message').textContent = message;
+        }
+
+        // Update quick stats
+        function updateQuickStats() {
+            const gamification = getGamificationData();
+            const totalAchievements = Object.keys(ACHIEVEMENTS).length;
+            const unlockedCount = gamification.unlockedAchievements.length;
+            const completionRate = Math.round((unlockedCount / totalAchievements) * 100);
+            
+            document.getElementById('total-achievements').textContent = 
+                `${unlockedCount}/${totalAchievements}`;
+            document.getElementById('total-xp').textContent = gamification.xp.toLocaleString();
+            document.getElementById('completion-rate').textContent = completionRate + '%';
+        }
+
+        // Setup category filters
+        function setupCategoryFilters() {
+            const filters = document.querySelectorAll('.category-filter');
+            
+            filters.forEach(filter => {
+                filter.addEventListener('click', function() {
+                    // Update active state
+                    filters.forEach(f => f.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Filter achievements
+                    const category = this.dataset.category;
+                    const cards = document.querySelectorAll('.achievement-card');
+                    
+                    cards.forEach(card => {
+                        if (category === 'all' || card.dataset.category === category) {
+                            card.style.display = 'flex';
+                        } else {
+                            card.style.display = 'none';
+                        }
+                    });
+                });
+            });
+        }
+
+        // Format date helper
+        function formatDate(date) {
+            const options = { year: 'numeric', month: 'short', day: 'numeric' };
+            return date.toLocaleDateString('en-US', options);
+        }
+    </script>
+</body>
+</html>

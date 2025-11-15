@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Syllabus - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <h1 id="page-title">Create New Syllabus</h1>
+            <p class="subtitle">Organize your course materials and learning topics</p>
+        </div>
+
+        <div class="form-container">
+            <form id="syllabus-form" class="glass-card">
+                <div class="form-group">
+                    <label for="title">Syllabus Title *</label>
+                    <input 
+                        type="text" 
+                        id="title" 
+                        name="title" 
+                        class="form-input" 
+                        placeholder="e.g., Data Structures & Algorithms"
+                        required
+                        maxlength="100"
+                    >
+                    <small class="form-hint">Give your syllabus a clear, descriptive name</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description *</label>
+                    <textarea 
+                        id="description" 
+                        name="description" 
+                        class="form-input" 
+                        rows="4"
+                        placeholder="Describe what this syllabus covers..."
+                        required
+                        maxlength="500"
+                    ></textarea>
+                    <small class="form-hint">Provide an overview of the course content</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="color">Theme Color *</label>
+                    <div class="color-picker-container">
+                        <input 
+                            type="color" 
+                            id="color" 
+                            name="color" 
+                            class="color-input" 
+                            value="#A1C4FD"
+                            required
+                        >
+                        <div class="color-preview" id="color-preview"></div>
+                        <div class="color-presets">
+                            <button type="button" class="color-preset" data-color="#A1C4FD" style="background: #A1C4FD"></button>
+                            <button type="button" class="color-preset" data-color="#8EC5FC" style="background: #8EC5FC"></button>
+                            <button type="button" class="color-preset" data-color="#5EF1D7" style="background: #5EF1D7"></button>
+                            <button type="button" class="color-preset" data-color="#FF8A8A" style="background: #FF8A8A"></button>
+                            <button type="button" class="color-preset" data-color="#FFD66B" style="background: #FFD66B"></button>
+                            <button type="button" class="color-preset" data-color="#B794F6" style="background: #B794F6"></button>
+                            <button type="button" class="color-preset" data-color="#F093FB" style="background: #F093FB"></button>
+                            <button type="button" class="color-preset" data-color="#4FACFE" style="background: #4FACFE"></button>
+                        </div>
+                    </div>
+                    <small class="form-hint">Choose a color to identify this syllabus</small>
+                </div>
+
+                <div class="form-actions">
+                    <a href="syllabus-list.html" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary" id="submit-btn">Create Syllabus</button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        let editMode = false;
+        let editingSyllabusId = null;
+
+        // Check if we're in edit mode
+        function checkEditMode() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const syllabusId = urlParams.get('id');
+
+            if (syllabusId) {
+                editMode = true;
+                editingSyllabusId = syllabusId;
+                loadSyllabusData(syllabusId);
+                document.getElementById('page-title').textContent = 'Edit Syllabus';
+                document.getElementById('submit-btn').textContent = 'Save Changes';
+            }
+        }
+
+        // Load syllabus data for editing
+        function loadSyllabusData(syllabusId) {
+            const syllabusData = LumaData.getSyllabi();
+            const syllabus = syllabusData.syllabi.find(s => s.id === syllabusId);
+
+            if (!syllabus) {
+                alert('Syllabus not found');
+                window.location.href = 'syllabus-list.html';
+                return;
+            }
+
+            document.getElementById('title').value = syllabus.title;
+            document.getElementById('description').value = syllabus.description;
+            document.getElementById('color').value = syllabus.color;
+            updateColorPreview(syllabus.color);
+        }
+
+        // Update color preview
+        function updateColorPreview(color) {
+            const preview = document.getElementById('color-preview');
+            preview.style.background = color;
+        }
+
+        // Handle color input change
+        document.addEventListener('DOMContentLoaded', function() {
+            const colorInput = document.getElementById('color');
+            
+            colorInput.addEventListener('input', function(e) {
+                updateColorPreview(e.target.value);
+            });
+
+            // Handle color preset clicks
+            document.querySelectorAll('.color-preset').forEach(preset => {
+                preset.addEventListener('click', function() {
+                    const color = this.getAttribute('data-color');
+                    colorInput.value = color;
+                    updateColorPreview(color);
+                });
+            });
+
+            // Initialize color preview
+            updateColorPreview(colorInput.value);
+
+            // Check if we're editing
+            checkEditMode();
+        });
+
+        // Handle form submission
+        document.getElementById('syllabus-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const title = document.getElementById('title').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const color = document.getElementById('color').value;
+
+            if (!title || !description) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            const syllabusData = LumaData.getSyllabi();
+
+            if (editMode && editingSyllabusId) {
+                // Update existing syllabus
+                const syllabusIndex = syllabusData.syllabi.findIndex(s => s.id === editingSyllabusId);
+                if (syllabusIndex !== -1) {
+                    syllabusData.syllabi[syllabusIndex] = {
+                        ...syllabusData.syllabi[syllabusIndex],
+                        title,
+                        description,
+                        color,
+                        updatedAt: Date.now()
+                    };
+                }
+            } else {
+                // Create new syllabus
+                const newSyllabus = {
+                    id: generateUUID(),
+                    title,
+                    description,
+                    color,
+                    createdAt: Date.now(),
+                    unitIds: []
+                };
+                syllabusData.syllabi.push(newSyllabus);
+            }
+
+            // Save to localStorage
+            if (LumaData.set('luma_syllabus', syllabusData)) {
+                window.location.href = 'syllabus-list.html';
+            } else {
+                alert('Failed to save syllabus. Please try again.');
+            }
+        });
+    </script>
+</body>
+</html>

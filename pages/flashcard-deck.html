@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deck View - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <div class="breadcrumb">
+                <a href="flashcards-home.html">Flashcards</a> / <span id="deck-title">Deck</span>
+            </div>
+            <h1 id="deck-name">Loading...</h1>
+            <p id="deck-description" class="subtitle"></p>
+        </div>
+
+        <div class="action-bar">
+            <a href="flashcard-create.html" id="add-card-link" class="btn btn-primary">+ Add Card</a>
+            <a href="flashcard-review.html" id="review-link" class="btn btn-secondary">Start Review</a>
+            <a href="flashcard-deck-stats.html" id="stats-link" class="btn btn-secondary">📊 Statistics</a>
+            <button id="edit-deck-btn" class="btn btn-secondary">Edit Deck</button>
+            <button id="share-deck-btn" class="btn btn-secondary">Share Deck</button>
+            <button id="export-deck-btn" class="btn btn-secondary">Export</button>
+            <button id="delete-deck-btn" class="btn btn-danger">Delete Deck</button>
+        </div>
+
+        <div class="deck-stats-bar glass-card">
+            <div class="stat-item">
+                <span class="stat-label">Total Cards</span>
+                <span class="stat-value" id="total-cards">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Due for Review</span>
+                <span class="stat-value" id="due-cards">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Mastered</span>
+                <span class="stat-value" id="mastered-cards">0</span>
+            </div>
+            <div class="stat-item">
+                <button id="bulk-actions-btn" class="btn btn-sm btn-secondary" style="display: none;">Bulk Actions</button>
+                <div id="bulk-actions-menu" style="display: none; position: absolute; background: var(--glass-bg); border-radius: 10px; padding: 0.5rem; margin-top: 0.5rem; z-index: 100;">
+                    <button class="btn btn-sm btn-secondary" onclick="resetAllCards()" style="width: 100%; margin-bottom: 0.5rem;">Reset All Progress</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteAllCards()">Delete All Cards</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="cards-container" class="cards-list">
+            <!-- Cards will be loaded here -->
+        </div>
+
+        <div id="empty-state" class="empty-state" style="display: none;">
+            <div class="glass-card text-center">
+                <h2>No Cards in This Deck</h2>
+                <p>Add your first flashcard to start learning</p>
+                <a href="flashcard-create.html" id="add-first-card" class="btn btn-primary">Add First Card</a>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="modal" style="display: none;">
+        <div class="modal-backdrop"></div>
+        <div class="modal-container glass-card">
+            <h2>Delete Deck?</h2>
+            <p>Are you sure you want to delete this deck and all its cards? This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button id="confirm-delete" class="btn btn-danger">Delete</button>
+                <button id="cancel-delete" class="btn btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Card Modal -->
+    <div id="edit-modal" class="modal" style="display: none;">
+        <div class="modal-backdrop"></div>
+        <div class="modal-container glass-card">
+            <h2>Edit Flashcard</h2>
+            <form id="edit-form">
+                <div class="form-group">
+                    <label for="edit-front">Front (Question)</label>
+                    <textarea id="edit-front" rows="3" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="edit-back">Back (Answer)</label>
+                    <textarea id="edit-back" rows="3" required></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <button type="button" id="cancel-edit" class="btn btn-secondary">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Deck Modal -->
+    <div id="edit-deck-modal" class="modal" style="display: none;">
+        <div class="modal-backdrop"></div>
+        <div class="modal-container glass-card">
+            <h2>Edit Deck</h2>
+            <form id="edit-deck-form">
+                <div class="form-group">
+                    <label for="edit-deck-title">Deck Title</label>
+                    <input type="text" id="edit-deck-title" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit-deck-description">Description</label>
+                    <textarea id="edit-deck-description" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="edit-deck-tags">Tags (comma-separated)</label>
+                    <input type="text" id="edit-deck-tags" placeholder="e.g., biology, chapter3, exam">
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <button type="button" id="cancel-edit-deck" class="btn btn-secondary">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Share Deck Modal -->
+    <div id="share-modal" class="modal" style="display: none;">
+        <div class="modal-backdrop"></div>
+        <div class="modal-container glass-card">
+            <h2>Share Deck</h2>
+            <p>Copy this code to share your deck with others:</p>
+            <div class="form-group">
+                <textarea id="share-code" rows="6" readonly style="font-family: monospace; font-size: 0.9rem;"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button id="copy-share-code" class="btn btn-primary">Copy to Clipboard</button>
+                <button id="cancel-share" class="btn btn-secondary">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../script.js"></script>
+    <script>
+        let currentDeckId = null;
+        let currentEditCardId = null;
+
+        // Get deck ID from URL
+        function getDeckIdFromUrl() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('deckId');
+        }
+
+        // Load deck and cards
+        function loadDeck() {
+            currentDeckId = getDeckIdFromUrl();
+            
+            if (!currentDeckId) {
+                alert('No deck specified');
+                window.location.href = 'flashcards-home.html';
+                return;
+            }
+
+            const flashcardsData = LumaData.getFlashcards();
+            const deck = flashcardsData.decks.find(d => d.id === currentDeckId);
+            
+            if (!deck) {
+                alert('Deck not found');
+                window.location.href = 'flashcards-home.html';
+                return;
+            }
+
+            // Update page header
+            document.getElementById('deck-title').textContent = deck.title;
+            document.getElementById('deck-name').textContent = deck.title;
+            document.getElementById('deck-description').textContent = deck.description || '';
+            
+            // Update links
+            document.getElementById('add-card-link').href = `flashcard-create.html?deckId=${currentDeckId}`;
+            document.getElementById('add-first-card').href = `flashcard-create.html?deckId=${currentDeckId}`;
+            document.getElementById('review-link').href = `flashcard-review.html?deckId=${currentDeckId}`;
+            document.getElementById('stats-link').href = `flashcard-deck-stats.html?deckId=${currentDeckId}`;
+
+            // Load cards
+            const deckCards = flashcardsData.cards.filter(card => card.deckId === currentDeckId);
+            
+            if (deckCards.length === 0) {
+                document.getElementById('cards-container').style.display = 'none';
+                document.getElementById('empty-state').style.display = 'block';
+                document.getElementById('bulk-actions-btn').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('cards-container').style.display = 'block';
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('bulk-actions-btn').style.display = 'inline-block';
+
+            // Calculate statistics
+            const dueCards = deckCards.filter(card => !card.nextReview || card.nextReview <= Date.now());
+            const masteredCards = deckCards.filter(card => card.repetitions >= 3 && card.easeFactor >= 2.5);
+            
+            document.getElementById('total-cards').textContent = deckCards.length;
+            document.getElementById('due-cards').textContent = dueCards.length;
+            document.getElementById('mastered-cards').textContent = masteredCards.length;
+
+            // Render cards
+            const cardsContainer = document.getElementById('cards-container');
+            cardsContainer.innerHTML = deckCards.map(card => {
+                const isDue = !card.nextReview || card.nextReview <= Date.now();
+                const isMastered = card.repetitions >= 3 && card.easeFactor >= 2.5;
+                const nextReviewDate = card.nextReview ? new Date(card.nextReview).toLocaleDateString() : 'New';
+                
+                return `
+                    <div class="glass-card card-item">
+                        <div class="card-content">
+                            <div class="card-side">
+                                <strong>Front:</strong>
+                                <p>${escapeHtml(card.front)}</p>
+                            </div>
+                            <div class="card-side">
+                                <strong>Back:</strong>
+                                <p>${escapeHtml(card.back)}</p>
+                            </div>
+                        </div>
+                        <div class="card-meta">
+                            <div class="card-stats">
+                                ${isDue ? '<span class="badge badge-primary">Due</span>' : ''}
+                                ${isMastered ? '<span class="badge badge-success">Mastered</span>' : ''}
+                                <span class="card-info">Next: ${nextReviewDate}</span>
+                                <span class="card-info">Reps: ${card.repetitions}</span>
+                                <span class="card-info">Ease: ${card.easeFactor.toFixed(2)}</span>
+                                ${getDifficultyBadge(card.easeFactor)}
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn btn-sm btn-secondary" onclick="editCard('${card.id}')">Edit</button>
+                                <button class="btn btn-sm btn-secondary" onclick="resetCard('${card.id}')">Reset</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteCard('${card.id}')">Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function getDifficultyBadge(easeFactor) {
+            if (easeFactor >= 2.5) {
+                return '<span class="badge" style="background: var(--accent-focus);">Easy</span>';
+            } else if (easeFactor >= 2.0) {
+                return '<span class="badge" style="background: var(--accent-calm);">Medium</span>';
+            } else if (easeFactor >= 1.5) {
+                return '<span class="badge" style="background: var(--accent-energetic);">Hard</span>';
+            } else {
+                return '<span class="badge" style="background: var(--accent-stress);">Very Hard</span>';
+            }
+        }
+
+        // Edit card
+        window.editCard = function(cardId) {
+            const flashcardsData = LumaData.getFlashcards();
+            const card = flashcardsData.cards.find(c => c.id === cardId);
+            
+            if (!card) return;
+            
+            currentEditCardId = cardId;
+            document.getElementById('edit-front').value = card.front;
+            document.getElementById('edit-back').value = card.back;
+            document.getElementById('edit-modal').style.display = 'flex';
+        };
+
+        // Save edited card
+        document.getElementById('edit-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const flashcardsData = LumaData.getFlashcards();
+            const card = flashcardsData.cards.find(c => c.id === currentEditCardId);
+            
+            if (card) {
+                card.front = document.getElementById('edit-front').value.trim();
+                card.back = document.getElementById('edit-back').value.trim();
+                
+                if (LumaData.set('luma_flashcards', flashcardsData)) {
+                    document.getElementById('edit-modal').style.display = 'none';
+                    loadDeck();
+                }
+            }
+        });
+
+        document.getElementById('cancel-edit').addEventListener('click', function() {
+            document.getElementById('edit-modal').style.display = 'none';
+        });
+
+        // Reset card progress
+        window.resetCard = function(cardId) {
+            if (!confirm('Reset this card\'s learning progress? It will be treated as a new card.')) return;
+            
+            const flashcardsData = LumaData.getFlashcards();
+            const card = flashcardsData.cards.find(c => c.id === cardId);
+            
+            if (card) {
+                card.easeFactor = 2.5;
+                card.interval = 0;
+                card.repetitions = 0;
+                card.nextReview = null;
+                card.reviewHistory = [];
+                
+                if (LumaData.set('luma_flashcards', flashcardsData)) {
+                    loadDeck();
+                }
+            }
+        };
+
+        // Delete card
+        window.deleteCard = function(cardId) {
+            if (!confirm('Delete this card?')) return;
+            
+            const flashcardsData = LumaData.getFlashcards();
+            flashcardsData.cards = flashcardsData.cards.filter(c => c.id !== cardId);
+            
+            if (LumaData.set('luma_flashcards', flashcardsData)) {
+                loadDeck();
+            }
+        };
+
+        // Bulk actions menu
+        document.getElementById('bulk-actions-btn')?.addEventListener('click', function() {
+            const menu = document.getElementById('bulk-actions-menu');
+            menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+        });
+
+        window.resetAllCards = function() {
+            if (!confirm('Reset all cards in this deck? All learning progress will be lost.')) return;
+            
+            const flashcardsData = LumaData.getFlashcards();
+            flashcardsData.cards.forEach(card => {
+                if (card.deckId === currentDeckId) {
+                    card.easeFactor = 2.5;
+                    card.interval = 0;
+                    card.repetitions = 0;
+                    card.nextReview = null;
+                    card.reviewHistory = [];
+                }
+            });
+            
+            if (LumaData.set('luma_flashcards', flashcardsData)) {
+                document.getElementById('bulk-actions-menu').style.display = 'none';
+                loadDeck();
+            }
+        };
+
+        window.deleteAllCards = function() {
+            if (!confirm('Delete all cards in this deck? This cannot be undone.')) return;
+            
+            const flashcardsData = LumaData.getFlashcards();
+            flashcardsData.cards = flashcardsData.cards.filter(c => c.deckId !== currentDeckId);
+            
+            if (LumaData.set('luma_flashcards', flashcardsData)) {
+                document.getElementById('bulk-actions-menu').style.display = 'none';
+                loadDeck();
+            }
+        };
+
+        // Delete deck
+        document.getElementById('delete-deck-btn').addEventListener('click', function() {
+            document.getElementById('delete-modal').style.display = 'flex';
+        });
+
+        document.getElementById('confirm-delete').addEventListener('click', function() {
+            const flashcardsData = LumaData.getFlashcards();
+            
+            // Remove all cards in this deck
+            flashcardsData.cards = flashcardsData.cards.filter(c => c.deckId !== currentDeckId);
+            
+            // Remove the deck
+            flashcardsData.decks = flashcardsData.decks.filter(d => d.id !== currentDeckId);
+            
+            if (LumaData.set('luma_flashcards', flashcardsData)) {
+                window.location.href = 'flashcards-home.html';
+            }
+        });
+
+        document.getElementById('cancel-delete').addEventListener('click', function() {
+            document.getElementById('delete-modal').style.display = 'none';
+        });
+
+        // Edit deck
+        document.getElementById('edit-deck-btn').addEventListener('click', function() {
+            const flashcardsData = LumaData.getFlashcards();
+            const deck = flashcardsData.decks.find(d => d.id === currentDeckId);
+            
+            if (deck) {
+                document.getElementById('edit-deck-title').value = deck.title;
+                document.getElementById('edit-deck-description').value = deck.description || '';
+                document.getElementById('edit-deck-tags').value = deck.tags ? deck.tags.join(', ') : '';
+                document.getElementById('edit-deck-modal').style.display = 'flex';
+            }
+        });
+
+        document.getElementById('edit-deck-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const flashcardsData = LumaData.getFlashcards();
+            const deck = flashcardsData.decks.find(d => d.id === currentDeckId);
+            
+            if (deck) {
+                deck.title = document.getElementById('edit-deck-title').value.trim();
+                deck.description = document.getElementById('edit-deck-description').value.trim();
+                
+                const tagsInput = document.getElementById('edit-deck-tags').value.trim();
+                deck.tags = tagsInput ? tagsInput.split(',').map(t => t.trim()).filter(t => t) : [];
+                deck.updatedAt = Date.now();
+                
+                if (LumaData.set('luma_flashcards', flashcardsData)) {
+                    document.getElementById('edit-deck-modal').style.display = 'none';
+                    loadDeck();
+                }
+            }
+        });
+
+        document.getElementById('cancel-edit-deck').addEventListener('click', function() {
+            document.getElementById('edit-deck-modal').style.display = 'none';
+        });
+
+        // Share deck
+        document.getElementById('share-deck-btn').addEventListener('click', function() {
+            const flashcardsData = LumaData.getFlashcards();
+            const deck = flashcardsData.decks.find(d => d.id === currentDeckId);
+            const deckCards = flashcardsData.cards.filter(c => c.deckId === currentDeckId);
+            
+            if (deck) {
+                const shareData = {
+                    version: '1.0',
+                    deck: {
+                        title: deck.title,
+                        description: deck.description,
+                        tags: deck.tags || [],
+                        createdAt: deck.createdAt
+                    },
+                    cards: deckCards.map(card => ({
+                        front: card.front,
+                        back: card.back
+                    }))
+                };
+                
+                const shareCode = btoa(JSON.stringify(shareData));
+                document.getElementById('share-code').value = shareCode;
+                document.getElementById('share-modal').style.display = 'flex';
+            }
+        });
+
+        document.getElementById('copy-share-code').addEventListener('click', function() {
+            const shareCode = document.getElementById('share-code');
+            shareCode.select();
+            document.execCommand('copy');
+            
+            this.textContent = 'Copied!';
+            setTimeout(() => {
+                this.textContent = 'Copy to Clipboard';
+            }, 2000);
+        });
+
+        document.getElementById('cancel-share').addEventListener('click', function() {
+            document.getElementById('share-modal').style.display = 'none';
+        });
+
+        // Export deck
+        document.getElementById('export-deck-btn').addEventListener('click', function() {
+            const flashcardsData = LumaData.getFlashcards();
+            const deck = flashcardsData.decks.find(d => d.id === currentDeckId);
+            const deckCards = flashcardsData.cards.filter(c => c.deckId === currentDeckId);
+            
+            if (deck) {
+                const exportData = {
+                    version: '1.0',
+                    exportedAt: Date.now(),
+                    deck: deck,
+                    cards: deckCards
+                };
+                
+                const dataStr = JSON.stringify(exportData, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `${deck.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_deck.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            }
+        });
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDeck();
+        });
+    </script>
+</body>
+</html>

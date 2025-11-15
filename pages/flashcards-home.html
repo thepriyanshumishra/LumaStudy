@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <h1>📚 Flashcard Decks</h1>
+            <p class="subtitle">Master your topics with spaced repetition</p>
+        </div>
+
+        <div class="action-bar">
+            <a href="flashcard-create.html" class="btn btn-primary">+ Create New Deck</a>
+            <button id="import-deck-btn" class="btn btn-secondary">Import Deck</button>
+            <div class="stats-summary">
+                <span class="stat-item">
+                    <strong id="total-cards">0</strong> Total Cards
+                </span>
+                <span class="stat-item">
+                    <strong id="due-cards">0</strong> Due for Review
+                </span>
+            </div>
+        </div>
+
+        <div class="filter-bar glass-card" style="margin-bottom: 2rem; padding: 1rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+            <div class="form-group" style="margin: 0; flex: 1; min-width: 200px;">
+                <input type="text" id="search-decks" placeholder="Search decks..." style="margin: 0;">
+            </div>
+            <div class="form-group" style="margin: 0;">
+                <select id="sort-decks" style="margin: 0;">
+                    <option value="recent">Recently Created</option>
+                    <option value="alphabetical">Alphabetical</option>
+                    <option value="cards">Most Cards</option>
+                    <option value="due">Most Due</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin: 0;">
+                <select id="filter-status" style="margin: 0;">
+                    <option value="all">All Decks</option>
+                    <option value="due">Has Due Cards</option>
+                    <option value="complete">Up to Date</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="decks-container" class="decks-grid">
+            <!-- Decks will be loaded here -->
+        </div>
+
+        <div id="empty-state" class="empty-state" style="display: none;">
+            <div class="glass-card text-center">
+                <h2>No Flashcard Decks Yet</h2>
+                <p>Create your first deck to start learning with spaced repetition</p>
+                <a href="flashcard-create.html" class="btn btn-primary">Create Your First Deck</a>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <!-- Import Deck Modal -->
+    <div id="import-modal" class="modal" style="display: none;">
+        <div class="modal-backdrop"></div>
+        <div class="modal-container glass-card">
+            <h2>Import Deck</h2>
+            <div class="form-group">
+                <label>Import Method:</label>
+                <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                    <button id="import-from-code-btn" class="btn btn-secondary">From Share Code</button>
+                    <button id="import-from-file-btn" class="btn btn-secondary">From File</button>
+                </div>
+            </div>
+            
+            <div id="import-code-section" style="display: none;">
+                <div class="form-group">
+                    <label for="import-code">Paste Share Code:</label>
+                    <textarea id="import-code" rows="6" placeholder="Paste the share code here..." style="font-family: monospace; font-size: 0.9rem;"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button id="import-from-code-submit" class="btn btn-primary">Import</button>
+                    <button id="cancel-import" class="btn btn-secondary">Cancel</button>
+                </div>
+            </div>
+            
+            <div id="import-file-section" style="display: none;">
+                <div class="form-group">
+                    <label for="import-file">Select JSON File:</label>
+                    <input type="file" id="import-file" accept=".json">
+                </div>
+                <div class="modal-actions">
+                    <button id="import-from-file-submit" class="btn btn-primary">Import</button>
+                    <button id="cancel-import-file" class="btn btn-secondary">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../script.js"></script>
+    <script>
+        // Load and display flashcard decks
+        function loadDecks() {
+            const flashcardsData = LumaData.getFlashcards();
+            const decksContainer = document.getElementById('decks-container');
+            const emptyState = document.getElementById('empty-state');
+            
+            if (!flashcardsData.decks || flashcardsData.decks.length === 0) {
+                decksContainer.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            decksContainer.style.display = 'grid';
+            emptyState.style.display = 'none';
+            
+            // Calculate statistics
+            let totalCards = flashcardsData.cards.length;
+            let dueCards = flashcardsData.cards.filter(card => 
+                !card.nextReview || card.nextReview <= Date.now()
+            ).length;
+            
+            document.getElementById('total-cards').textContent = totalCards;
+            document.getElementById('due-cards').textContent = dueCards;
+            
+            // Apply filters and sorting
+            let filteredDecks = filterAndSortDecks(flashcardsData);
+            
+            // Render decks
+            decksContainer.innerHTML = filteredDecks.map(deck => {
+                const deckCards = flashcardsData.cards.filter(card => card.deckId === deck.id);
+                const deckDueCards = deckCards.filter(card => 
+                    !card.nextReview || card.nextReview <= Date.now()
+                );
+                
+                const tagsHtml = deck.tags && deck.tags.length > 0 
+                    ? `<div class="deck-tags" style="margin-top: 0.5rem;">${deck.tags.map(tag => 
+                        `<span class="badge" style="background: rgba(161, 196, 253, 0.2); font-size: 0.75rem;">${escapeHtml(tag)}</span>`
+                    ).join(' ')}</div>` 
+                    : '';
+                
+                return `
+                    <div class="glass-card glass-card-hover deck-card">
+                        <div class="deck-header">
+                            <h3>${escapeHtml(deck.title)}</h3>
+                            ${deckDueCards.length > 0 ? 
+                                `<span class="badge badge-primary">${deckDueCards.length} due</span>` : 
+                                '<span class="badge badge-success">✓ Up to date</span>'
+                            }
+                        </div>
+                        <p class="deck-description">${escapeHtml(deck.description || 'No description')}</p>
+                        ${tagsHtml}
+                        <div class="deck-stats">
+                            <span>📊 ${deckCards.length} cards</span>
+                            ${deck.topicId ? `<span>📖 Linked to topic</span>` : ''}
+                        </div>
+                        <div class="deck-actions">
+                            ${deckDueCards.length > 0 ? 
+                                `<a href="flashcard-review.html?deckId=${deck.id}" class="btn btn-primary btn-sm">Review Now</a>` :
+                                `<a href="flashcard-review.html?deckId=${deck.id}" class="btn btn-secondary btn-sm">Practice</a>`
+                            }
+                            <a href="flashcard-deck.html?deckId=${deck.id}" class="btn btn-secondary btn-sm">View Cards</a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterAndSortDecks(flashcardsData) {
+            let decks = [...flashcardsData.decks];
+            
+            // Apply search filter
+            const searchTerm = document.getElementById('search-decks')?.value.toLowerCase() || '';
+            if (searchTerm) {
+                decks = decks.filter(deck => 
+                    deck.title.toLowerCase().includes(searchTerm) ||
+                    (deck.description && deck.description.toLowerCase().includes(searchTerm)) ||
+                    (deck.tags && deck.tags.some(tag => tag.toLowerCase().includes(searchTerm)))
+                );
+            }
+            
+            // Apply status filter
+            const statusFilter = document.getElementById('filter-status')?.value || 'all';
+            if (statusFilter !== 'all') {
+                decks = decks.filter(deck => {
+                    const deckCards = flashcardsData.cards.filter(card => card.deckId === deck.id);
+                    const deckDueCards = deckCards.filter(card => 
+                        !card.nextReview || card.nextReview <= Date.now()
+                    );
+                    
+                    if (statusFilter === 'due') {
+                        return deckDueCards.length > 0;
+                    } else if (statusFilter === 'complete') {
+                        return deckDueCards.length === 0 && deckCards.length > 0;
+                    }
+                    return true;
+                });
+            }
+            
+            // Apply sorting
+            const sortBy = document.getElementById('sort-decks')?.value || 'recent';
+            decks.sort((a, b) => {
+                switch (sortBy) {
+                    case 'alphabetical':
+                        return a.title.localeCompare(b.title);
+                    case 'cards':
+                        const aCards = flashcardsData.cards.filter(card => card.deckId === a.id).length;
+                        const bCards = flashcardsData.cards.filter(card => card.deckId === b.id).length;
+                        return bCards - aCards;
+                    case 'due':
+                        const aDue = flashcardsData.cards.filter(card => 
+                            card.deckId === a.id && (!card.nextReview || card.nextReview <= Date.now())
+                        ).length;
+                        const bDue = flashcardsData.cards.filter(card => 
+                            card.deckId === b.id && (!card.nextReview || card.nextReview <= Date.now())
+                        ).length;
+                        return bDue - aDue;
+                    case 'recent':
+                    default:
+                        return (b.createdAt || 0) - (a.createdAt || 0);
+                }
+            });
+            
+            return decks;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Import deck functionality
+        document.getElementById('import-deck-btn').addEventListener('click', function() {
+            document.getElementById('import-modal').style.display = 'flex';
+            document.getElementById('import-code-section').style.display = 'none';
+            document.getElementById('import-file-section').style.display = 'none';
+        });
+
+        document.getElementById('import-from-code-btn').addEventListener('click', function() {
+            document.getElementById('import-code-section').style.display = 'block';
+            document.getElementById('import-file-section').style.display = 'none';
+        });
+
+        document.getElementById('import-from-file-btn').addEventListener('click', function() {
+            document.getElementById('import-file-section').style.display = 'block';
+            document.getElementById('import-code-section').style.display = 'none';
+        });
+
+        document.getElementById('import-from-code-submit').addEventListener('click', function() {
+            const shareCode = document.getElementById('import-code').value.trim();
+            
+            if (!shareCode) {
+                alert('Please paste a share code');
+                return;
+            }
+            
+            try {
+                const shareData = JSON.parse(atob(shareCode));
+                importDeck(shareData);
+            } catch (e) {
+                alert('Invalid share code. Please check and try again.');
+                console.error('Import error:', e);
+            }
+        });
+
+        document.getElementById('import-from-file-submit').addEventListener('click', function() {
+            const fileInput = document.getElementById('import-file');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('Please select a file');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importData = JSON.parse(e.target.result);
+                    importDeck(importData);
+                } catch (error) {
+                    alert('Invalid file format. Please select a valid deck export file.');
+                    console.error('Import error:', error);
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        function importDeck(importData) {
+            const flashcardsData = LumaData.getFlashcards();
+            
+            // Validate import data
+            if (!importData.deck || !importData.cards) {
+                alert('Invalid deck data');
+                return;
+            }
+            
+            // Create new deck with new ID
+            const newDeck = {
+                id: generateUUID(),
+                title: importData.deck.title + ' (Imported)',
+                description: importData.deck.description || '',
+                tags: importData.deck.tags || [],
+                createdAt: Date.now(),
+                imported: true
+            };
+            
+            flashcardsData.decks.push(newDeck);
+            
+            // Import cards with new IDs
+            importData.cards.forEach(card => {
+                const newCard = {
+                    id: generateUUID(),
+                    deckId: newDeck.id,
+                    front: card.front,
+                    back: card.back,
+                    easeFactor: 2.5,
+                    interval: 0,
+                    repetitions: 0,
+                    nextReview: null,
+                    createdAt: Date.now()
+                };
+                flashcardsData.cards.push(newCard);
+            });
+            
+            if (LumaData.set('luma_flashcards', flashcardsData)) {
+                document.getElementById('import-modal').style.display = 'none';
+                document.getElementById('import-code').value = '';
+                document.getElementById('import-file').value = '';
+                loadDecks();
+                alert(`Successfully imported deck "${newDeck.title}" with ${importData.cards.length} cards!`);
+            } else {
+                alert('Failed to import deck. Please try again.');
+            }
+        }
+
+        document.getElementById('cancel-import').addEventListener('click', function() {
+            document.getElementById('import-modal').style.display = 'none';
+        });
+
+        document.getElementById('cancel-import-file').addEventListener('click', function() {
+            document.getElementById('import-modal').style.display = 'none';
+        });
+
+        // Add event listeners for filters
+        document.getElementById('search-decks')?.addEventListener('input', debounce(loadDecks, 300));
+        document.getElementById('sort-decks')?.addEventListener('change', loadDecks);
+        document.getElementById('filter-status')?.addEventListener('change', loadDecks);
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDecks();
+        });
+    </script>
+</body>
+</html>

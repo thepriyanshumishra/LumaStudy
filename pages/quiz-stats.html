@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Statistics - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <div class="breadcrumb">
+                <a href="quiz-home.html">Quizzes</a> / <span id="quiz-title-breadcrumb">Statistics</span>
+            </div>
+            <h1 id="quiz-title">Quiz Statistics</h1>
+        </div>
+
+        <div class="content-wrapper">
+            <!-- Overview Stats -->
+            <div class="stats-grid">
+                <div class="stat-card glass-card">
+                    <div class="stat-value" id="total-attempts">0</div>
+                    <div class="stat-label">Total Attempts</div>
+                </div>
+                <div class="stat-card glass-card">
+                    <div class="stat-value" id="avg-score">0%</div>
+                    <div class="stat-label">Average Score</div>
+                </div>
+                <div class="stat-card glass-card">
+                    <div class="stat-value" id="best-score">0%</div>
+                    <div class="stat-label">Best Score</div>
+                </div>
+                <div class="stat-card glass-card">
+                    <div class="stat-value" id="last-score">-</div>
+                    <div class="stat-label">Last Score</div>
+                </div>
+            </div>
+
+            <!-- Performance Chart -->
+            <div class="glass-card">
+                <h2>Performance Trend</h2>
+                <div class="chart-container">
+                    <canvas id="performance-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Score Distribution -->
+            <div class="glass-card">
+                <h2>Score Distribution</h2>
+                <div class="chart-container">
+                    <canvas id="distribution-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Attempt History -->
+            <div class="glass-card">
+                <h2>Attempt History</h2>
+                <div id="attempt-history">
+                    <!-- Attempt history will be loaded here -->
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="quiz-start.html" id="retake-link" class="btn btn-primary">Take Quiz Again</a>
+                <a href="quiz-home.html" class="btn btn-outline">Back to Quizzes</a>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        let quiz = null;
+        let attempts = [];
+        let performanceChart = null;
+        let distributionChart = null;
+
+        // Get quiz ID from URL
+        function getQuizIdFromUrl() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('quizId');
+        }
+
+        // Load statistics
+        function loadStatistics() {
+            const quizId = getQuizIdFromUrl();
+            
+            if (!quizId) {
+                alert('No quiz specified');
+                window.location.href = 'quiz-home.html';
+                return;
+            }
+
+            const quizzesData = LumaData.getQuizzes();
+            quiz = quizzesData.quizzes.find(q => q.id === quizId);
+            
+            if (!quiz) {
+                alert('Quiz not found');
+                window.location.href = 'quiz-home.html';
+                return;
+            }
+
+            attempts = quizzesData.attempts.filter(a => a.quizId === quizId);
+
+            // Update page title
+            document.getElementById('quiz-title').textContent = quiz.title;
+            document.getElementById('quiz-title-breadcrumb').textContent = quiz.title;
+            document.getElementById('retake-link').href = `quiz-start.html?quizId=${quizId}`;
+
+            // Display statistics
+            displayOverviewStats();
+            displayPerformanceChart();
+            displayDistributionChart();
+            displayAttemptHistory();
+        }
+
+        // Display overview stats
+        function displayOverviewStats() {
+            document.getElementById('total-attempts').textContent = attempts.length;
+
+            if (attempts.length === 0) {
+                document.getElementById('avg-score').textContent = '-';
+                document.getElementById('best-score').textContent = '-';
+                document.getElementById('last-score').textContent = '-';
+                return;
+            }
+
+            const scores = attempts.map(a => Math.round((a.score / a.totalQuestions) * 100));
+            const avgScore = Math.round(scores.reduce((sum, s) => sum + s, 0) / scores.length);
+            const bestScore = Math.max(...scores);
+            const lastScore = scores[scores.length - 1];
+
+            document.getElementById('avg-score').textContent = `${avgScore}%`;
+            document.getElementById('best-score').textContent = `${bestScore}%`;
+            document.getElementById('last-score').textContent = `${lastScore}%`;
+        }
+
+        // Display performance chart
+        function displayPerformanceChart() {
+            const ctx = document.getElementById('performance-chart');
+            
+            if (attempts.length === 0) {
+                ctx.parentElement.innerHTML = '<p class="text-center" style="padding: 2rem;">No attempts yet. Take the quiz to see your performance trend!</p>';
+                return;
+            }
+
+            const labels = attempts.map((a, i) => `Attempt ${i + 1}`);
+            const scores = attempts.map(a => Math.round((a.score / a.totalQuestions) * 100));
+
+            performanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Score (%)',
+                        data: scores,
+                        borderColor: '#A1C4FD',
+                        backgroundColor: 'rgba(161, 196, 253, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#A1C4FD',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(14, 14, 18, 0.9)',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: 'rgba(161, 196, 253, 0.5)',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return `Score: ${context.parsed.y}%`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                color: 'rgba(255, 255, 255, 0.7)',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: 'rgba(255, 255, 255, 0.7)'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Display distribution chart
+        function displayDistributionChart() {
+            const ctx = document.getElementById('distribution-chart');
+            
+            if (attempts.length === 0) {
+                ctx.parentElement.innerHTML = '<p class="text-center" style="padding: 2rem;">No attempts yet. Take the quiz to see score distribution!</p>';
+                return;
+            }
+
+            // Calculate score ranges
+            const ranges = {
+                '90-100%': 0,
+                '80-89%': 0,
+                '70-79%': 0,
+                '60-69%': 0,
+                'Below 60%': 0
+            };
+
+            attempts.forEach(a => {
+                const score = Math.round((a.score / a.totalQuestions) * 100);
+                if (score >= 90) ranges['90-100%']++;
+                else if (score >= 80) ranges['80-89%']++;
+                else if (score >= 70) ranges['70-79%']++;
+                else if (score >= 60) ranges['60-69%']++;
+                else ranges['Below 60%']++;
+            });
+
+            distributionChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(ranges),
+                    datasets: [{
+                        label: 'Number of Attempts',
+                        data: Object.values(ranges),
+                        backgroundColor: [
+                            'rgba(94, 241, 215, 0.6)',
+                            'rgba(161, 196, 253, 0.6)',
+                            'rgba(255, 214, 107, 0.6)',
+                            'rgba(255, 138, 138, 0.6)',
+                            'rgba(255, 100, 100, 0.6)'
+                        ],
+                        borderColor: [
+                            '#5EF1D7',
+                            '#A1C4FD',
+                            '#FFD66B',
+                            '#FF8A8A',
+                            '#FF6464'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(14, 14, 18, 0.9)',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: 'rgba(161, 196, 253, 0.5)',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: 'rgba(255, 255, 255, 0.7)',
+                                stepSize: 1
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: 'rgba(255, 255, 255, 0.7)'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Display attempt history
+        function displayAttemptHistory() {
+            const historyContainer = document.getElementById('attempt-history');
+
+            if (attempts.length === 0) {
+                historyContainer.innerHTML = '<p class="text-center" style="padding: 2rem;">No attempts yet. Take the quiz to see your history!</p>';
+                return;
+            }
+
+            // Sort by most recent first
+            const sortedAttempts = [...attempts].sort((a, b) => b.completedAt - a.completedAt);
+
+            const historyHtml = sortedAttempts.map((attempt, index) => {
+                const score = Math.round((attempt.score / attempt.totalQuestions) * 100);
+                const scoreColor = score >= 80 ? 'var(--accent-focus)' : score >= 60 ? 'var(--accent-energetic)' : 'var(--accent-stress)';
+                const minutes = Math.floor(attempt.timeTaken / 60);
+                const seconds = attempt.timeTaken % 60;
+                const timeStr = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+                return `
+                    <div class="attempt-item">
+                        <div class="attempt-info">
+                            <strong>Attempt ${sortedAttempts.length - index}</strong>
+                            <span>${new Date(attempt.completedAt).toLocaleString()}</span>
+                            <span>⏱️ ${timeStr}</span>
+                        </div>
+                        <div class="attempt-score" style="color: ${scoreColor};">
+                            ${score}% (${attempt.score}/${attempt.totalQuestions})
+                        </div>
+                        <div class="attempt-actions">
+                            <a href="quiz-results.html?attemptId=${attempt.id}" class="btn btn-sm btn-secondary">View Details</a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            historyContainer.innerHTML = historyHtml;
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStatistics();
+        });
+    </script>
+
+    <style>
+        .content-wrapper {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 1rem;
+        }
+
+        .attempt-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .attempt-item:last-child {
+            border-bottom: none;
+        }
+
+        .attempt-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            flex: 1;
+        }
+
+        .attempt-info span {
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+
+        .attempt-score {
+            font-size: 1.5rem;
+            font-weight: 700;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .attempt-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .attempt-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .attempt-score {
+                width: 100%;
+                text-align: left;
+            }
+
+            .attempt-actions {
+                width: 100%;
+            }
+
+            .attempt-actions .btn {
+                flex: 1;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+        }
+    </style>
+</body>
+</html>

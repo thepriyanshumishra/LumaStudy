@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backup Data - LumaStudy</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div id="header-container"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Backup Your Data</h1>
+      <p>Export all your LumaStudy data to a JSON file for safekeeping</p>
+    </div>
+
+    <div class="glass-card" style="margin-bottom: 2rem;">
+      <div class="backup-stats">
+        <h2>Current Data Summary</h2>
+        <div id="data-summary" class="data-summary">
+          <div class="loading-state">
+            <div class="loading-spinner-large"></div>
+            <p>Loading data summary...</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="backup-actions">
+        <button id="export-btn" class="btn btn-primary">
+          <span class="btn-icon">📥</span>
+          Export Data
+        </button>
+        <p class="help-text">Your data will be downloaded as a JSON file that you can import later</p>
+      </div>
+    </div>
+
+    <div class="glass-card" style="margin-bottom: 2rem;">
+      <div class="backup-info">
+        <h2>What will be exported?</h2>
+        <ul class="export-list">
+          <li>User profile and settings</li>
+          <li>Mood history and current state</li>
+          <li>Syllabi, units, and topics</li>
+          <li>Flashcards and review progress</li>
+          <li>Quizzes and attempt history</li>
+          <li>Study sessions and analytics</li>
+          <li>Theme preferences</li>
+          <li>Custom ambient sounds</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <h2>💡 Backup Best Practices</h2>
+      <ul class="tips-list">
+        <li>Export your data regularly to prevent loss</li>
+        <li>Store backup files in a safe location (cloud storage, external drive)</li>
+        <li>The exported file contains all your study data in JSON format</li>
+        <li>You can import this file on any device using the Import Data page</li>
+        <li>Consider setting a reminder to backup weekly or monthly</li>
+      </ul>
+    </div>
+  </main>
+
+  <div id="footer-container"></div>
+
+  <script src="../script.js"></script>
+  <script>
+    // Load components
+    loadComponent('header', document.getElementById('header-container'));
+    loadComponent('footer', document.getElementById('footer-container'));
+
+    // Display data summary
+    function displayDataSummary() {
+      const summary = {
+        user: LumaData.get('luma_user') ? 1 : 0,
+        moods: (LumaData.get('luma_moods')?.history || []).length,
+        syllabi: (LumaData.get('luma_syllabus')?.syllabi || []).length,
+        units: (LumaData.get('luma_units')?.units || []).length,
+        topics: (LumaData.get('luma_topics')?.topics || []).length,
+        flashcards: (LumaData.get('luma_flashcards')?.cards || []).length,
+        quizzes: (LumaData.get('luma_quizzes')?.quizzes || []).length,
+        sessions: (LumaData.get('luma_sessions')?.sessions || []).length
+      };
+
+      const summaryHTML = `
+        <div class="summary-grid">
+          <div class="summary-item">
+            <span class="summary-label">User Profile:</span>
+            <span class="summary-value">${summary.user ? 'Yes' : 'No'}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Mood Entries:</span>
+            <span class="summary-value">${summary.moods}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Syllabi:</span>
+            <span class="summary-value">${summary.syllabi}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Units:</span>
+            <span class="summary-value">${summary.units}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Topics:</span>
+            <span class="summary-value">${summary.topics}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Flashcards:</span>
+            <span class="summary-value">${summary.flashcards}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Quizzes:</span>
+            <span class="summary-value">${summary.quizzes}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Study Sessions:</span>
+            <span class="summary-value">${summary.sessions}</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('data-summary').innerHTML = summaryHTML;
+    }
+
+    // Export data function
+    function exportData() {
+      try {
+        const allData = {
+          luma_user: LumaData.get('luma_user'),
+          luma_moods: LumaData.get('luma_moods'),
+          luma_syllabus: LumaData.get('luma_syllabus'),
+          luma_units: LumaData.get('luma_units'),
+          luma_topics: LumaData.get('luma_topics'),
+          luma_flashcards: LumaData.get('luma_flashcards'),
+          luma_quizzes: LumaData.get('luma_quizzes'),
+          luma_sessions: LumaData.get('luma_sessions'),
+          luma_settings: LumaData.get('luma_settings'),
+          luma_themes: LumaData.get('luma_themes'),
+          exportDate: new Date().toISOString(),
+          version: '1.0'
+        };
+
+        const dataStr = JSON.stringify(allData, null, 2);
+        const dataBlob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(dataBlob);
+        
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `lumastudy-backup-${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        URL.revokeObjectURL(url);
+        return true;
+      } catch (error) {
+        console.error('Export error:', error);
+        return false;
+      }
+    }
+
+    // Export button handler
+    document.getElementById('export-btn').addEventListener('click', () => {
+      const btn = document.getElementById('export-btn');
+      const originalHTML = btn.innerHTML;
+      
+      // Show loading state
+      btn.innerHTML = '<span class="btn-icon">⏳</span> Exporting...';
+      btn.disabled = true;
+      
+      setTimeout(() => {
+        const success = exportData();
+        
+        if (success) {
+          btn.innerHTML = '<span class="btn-icon">✓</span> Exported!';
+          btn.style.background = 'linear-gradient(135deg, #10B981, #34D399)';
+          
+          showSuccessModal(
+            'Export Successful!',
+            'Your data has been downloaded successfully. Keep this file safe for future imports.'
+          );
+          
+          setTimeout(() => {
+            btn.innerHTML = originalHTML;
+            btn.style.background = '';
+            btn.disabled = false;
+          }, 3000);
+        } else {
+          btn.innerHTML = originalHTML;
+          btn.disabled = false;
+          
+          showErrorModal(
+            'Export Failed',
+            'Failed to export data. Please try again or check your browser settings.'
+          );
+        }
+      }, 500);
+    });
+
+    // Initialize
+    displayDataSummary();
+  </script>
+</body>
+</html>

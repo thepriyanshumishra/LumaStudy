@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Overview - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+    
+    <main class="page-content">
+        <div class="page-hero">
+            <h1 class="page-title">📊 Analytics Overview</h1>
+            <p class="page-subtitle">Track your study progress and performance</p>
+        </div>
+
+        <div class="analytics-grid">
+            <!-- Total Study Time Card -->
+            <div class="glass-card stat-card">
+                <div class="stat-icon">⏱️</div>
+                <div class="stat-value" id="totalStudyTime">0h 0m</div>
+                <div class="stat-label">Total Study Time</div>
+            </div>
+
+            <!-- Session Count Card -->
+            <div class="glass-card stat-card">
+                <div class="stat-icon">📚</div>
+                <div class="stat-value" id="sessionCount">0</div>
+                <div class="stat-label">Study Sessions</div>
+            </div>
+
+            <!-- Current Streak Card -->
+            <div class="glass-card stat-card">
+                <div class="stat-icon">🔥</div>
+                <div class="stat-value" id="currentStreak">0</div>
+                <div class="stat-label">Day Streak</div>
+            </div>
+
+            <!-- Average Session Card -->
+            <div class="glass-card stat-card">
+                <div class="stat-icon">📈</div>
+                <div class="stat-value" id="avgSession">0 min</div>
+                <div class="stat-label">Avg Session</div>
+            </div>
+        </div>
+
+        <!-- Goal Progress Section -->
+        <div class="glass-card">
+            <h2>Goal Progress</h2>
+            <div id="goalProgress" class="goal-progress-container">
+                <div class="goal-item">
+                    <div class="goal-header">
+                        <span class="goal-label">Daily Goal</span>
+                        <span class="goal-percentage" id="dailyGoalPercentage">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="dailyGoalFill" style="width: 0%"></div>
+                    </div>
+                    <div class="goal-details" id="dailyGoalDetails">0m / 60m</div>
+                </div>
+                
+                <div class="goal-item">
+                    <div class="goal-header">
+                        <span class="goal-label">Weekly Goal</span>
+                        <span class="goal-percentage" id="weeklyGoalPercentage">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="weeklyGoalFill" style="width: 0%"></div>
+                    </div>
+                    <div class="goal-details" id="weeklyGoalDetails">0h / 5h</div>
+                </div>
+                
+                <div class="goal-item">
+                    <div class="goal-header">
+                        <span class="goal-label">Monthly Goal</span>
+                        <span class="goal-percentage" id="monthlyGoalPercentage">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="monthlyGoalFill" style="width: 0%"></div>
+                    </div>
+                    <div class="goal-details" id="monthlyGoalDetails">0h / 20h</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Study Time Breakdown -->
+        <div class="glass-card">
+            <h2>Study Time by Topic</h2>
+            <div id="topicBreakdown" class="topic-breakdown">
+                <p class="empty-state">No topic data available yet.</p>
+            </div>
+        </div>
+
+        <div class="analytics-sections">
+            <!-- Quick Links -->
+            <div class="glass-card analytics-links">
+                <h2>Detailed Analytics</h2>
+                <div class="link-grid">
+                    <a href="session-logs.html" class="analytics-link glass-card-hover">
+                        <div class="link-icon">📋</div>
+                        <div class="link-content">
+                            <h3>Session Logs</h3>
+                            <p>View all study sessions</p>
+                        </div>
+                    </a>
+                    <a href="productivity.html" class="analytics-link glass-card-hover">
+                        <div class="link-icon">📊</div>
+                        <div class="link-content">
+                            <h3>Productivity</h3>
+                            <p>Daily, weekly & monthly trends</p>
+                        </div>
+                    </a>
+                    <a href="mood-performance.html" class="analytics-link glass-card-hover">
+                        <div class="link-icon">😊</div>
+                        <div class="link-content">
+                            <h3>Mood Performance</h3>
+                            <p>How mood affects learning</p>
+                        </div>
+                    </a>
+                    <a href="time-by-unit.html" class="analytics-link glass-card-hover">
+                        <div class="link-icon">🎯</div>
+                        <div class="link-content">
+                            <h3>Time Distribution</h3>
+                            <p>Study time by topic</p>
+                        </div>
+                    </a>
+                    <a href="predictions.html" class="analytics-link glass-card-hover">
+                        <div class="link-icon">🔮</div>
+                        <div class="link-content">
+                            <h3>Predictions</h3>
+                            <p>AI-powered insights</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="glass-card recent-activity">
+                <h2>Recent Activity</h2>
+                <div id="recentSessions">
+                    <p class="empty-state">No study sessions yet. Start studying to see your progress!</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+    
+    <script src="../script.js"></script>
+    <style>
+        .goal-progress-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            padding: 0.5rem 0;
+        }
+        
+        .goal-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .goal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .goal-label {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .goal-percentage {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent-focus));
+            border-radius: 6px;
+            transition: width 0.6s ease;
+            position: relative;
+        }
+        
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .goal-details {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        
+        .topic-breakdown {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        
+        .topic-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .topic-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .topic-name {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .topic-time {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--accent-focus);
+        }
+        
+        .topic-details {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+    </style>
+    <script>
+        // Load and display analytics data
+        function loadAnalytics() {
+            const sessionsData = LumaData.getSessions();
+            const sessions = sessionsData.sessions || [];
+            
+            // Total study time
+            const totalSeconds = getTotalStudyTime();
+            const totalHours = Math.floor(totalSeconds / 3600);
+            const totalMinutes = Math.floor((totalSeconds % 3600) / 60);
+            document.getElementById('totalStudyTime').textContent = `${totalHours}h ${totalMinutes}m`;
+            
+            // Session count
+            document.getElementById('sessionCount').textContent = sessions.length;
+            
+            // Current streak
+            const streak = getCurrentStreak();
+            document.getElementById('currentStreak').textContent = streak;
+            
+            // Average session duration
+            if (sessions.length > 0) {
+                const avgSeconds = totalSeconds / sessions.length;
+                const avgMinutes = Math.round(avgSeconds / 60);
+                document.getElementById('avgSession').textContent = `${avgMinutes} min`;
+            } else {
+                document.getElementById('avgSession').textContent = '0 min';
+            }
+            
+            // Load recent sessions
+            loadRecentSessions(sessions);
+        }
+        
+        function loadRecentSessions(sessions) {
+            const container = document.getElementById('recentSessions');
+            
+            if (sessions.length === 0) {
+                return;
+            }
+            
+            // Get last 5 sessions
+            const recentSessions = sessions
+                .sort((a, b) => b.startTime - a.startTime)
+                .slice(0, 5);
+            
+            const topicsData = LumaData.getTopics();
+            
+            container.innerHTML = recentSessions.map(session => {
+                const date = new Date(session.startTime);
+                const dateStr = date.toLocaleDateString();
+                const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const duration = formatDuration(session.duration);
+                
+                // Find topic name
+                let topicName = 'General Study';
+                if (session.topicId && topicsData.topics) {
+                    const topic = topicsData.topics.find(t => t.id === session.topicId);
+                    if (topic) topicName = topic.title;
+                }
+                
+                const moodEmoji = getMoodEmoji(session.mood);
+                const moodLabel = getMoodLabel(session.mood);
+                
+                return `
+                    <div class="session-item">
+                        <div class="session-mood">${moodEmoji}</div>
+                        <div class="session-details">
+                            <div class="session-topic">${topicName}</div>
+                            <div class="session-meta">
+                                ${dateStr} at ${timeStr} • ${duration} • ${moodLabel}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // Load goal progress
+        function loadGoalProgress() {
+            const goalData = getGoalProgress();
+            
+            // Daily goal
+            document.getElementById('dailyGoalPercentage').textContent = `${goalData.daily.percentage}%`;
+            document.getElementById('dailyGoalFill').style.width = `${goalData.daily.percentage}%`;
+            const dailyCurrentMin = Math.floor(goalData.daily.current / 60);
+            const dailyTargetMin = Math.floor(goalData.daily.target / 60);
+            document.getElementById('dailyGoalDetails').textContent = `${dailyCurrentMin}m / ${dailyTargetMin}m`;
+            
+            // Weekly goal
+            document.getElementById('weeklyGoalPercentage').textContent = `${goalData.weekly.percentage}%`;
+            document.getElementById('weeklyGoalFill').style.width = `${goalData.weekly.percentage}%`;
+            const weeklyCurrentHr = Math.floor(goalData.weekly.current / 3600);
+            const weeklyTargetHr = Math.floor(goalData.weekly.target / 3600);
+            document.getElementById('weeklyGoalDetails').textContent = `${weeklyCurrentHr}h / ${weeklyTargetHr}h`;
+            
+            // Monthly goal
+            document.getElementById('monthlyGoalPercentage').textContent = `${goalData.monthly.percentage}%`;
+            document.getElementById('monthlyGoalFill').style.width = `${goalData.monthly.percentage}%`;
+            const monthlyCurrentHr = Math.floor(goalData.monthly.current / 3600);
+            const monthlyTargetHr = Math.floor(goalData.monthly.target / 3600);
+            document.getElementById('monthlyGoalDetails').textContent = `${monthlyCurrentHr}h / ${monthlyTargetHr}h`;
+        }
+        
+        // Load topic breakdown
+        function loadTopicBreakdown() {
+            const topicData = getStudyTimeByTopic();
+            const container = document.getElementById('topicBreakdown');
+            
+            if (topicData.length === 0) {
+                return;
+            }
+            
+            const totalTime = topicData.reduce((sum, t) => sum + t.totalTime, 0);
+            
+            container.innerHTML = topicData.slice(0, 5).map(topic => {
+                const hours = Math.floor(topic.totalTime / 3600);
+                const minutes = Math.floor((topic.totalTime % 3600) / 60);
+                const percentage = Math.round((topic.totalTime / totalTime) * 100);
+                
+                return `
+                    <div class="topic-item">
+                        <div class="topic-header">
+                            <span class="topic-name">${topic.topicName}</span>
+                            <span class="topic-time">${hours}h ${minutes}m</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${percentage}%"></div>
+                        </div>
+                        <div class="topic-details">${topic.sessionCount} sessions • ${percentage}% of total time</div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // Load analytics on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAnalytics();
+            loadGoalProgress();
+            loadTopicBreakdown();
+        });
+    </script>
+</body>
+</html>

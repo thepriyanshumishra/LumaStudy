@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <div class="page-content">
+        <div class="page-hero">
+            <h1 class="page-title">Your Profile</h1>
+            <p class="page-subtitle">Manage your personal information and avatar</p>
+        </div>
+
+        <div class="profile-container">
+            <!-- Profile Card -->
+            <div class="profile-card glass-card">
+                <div class="profile-header">
+                    <div class="avatar-section">
+                        <div id="avatar-display" class="avatar-large">
+                            👤
+                        </div>
+                        <button id="change-avatar-btn" class="btn btn-secondary btn-small">Change Avatar</button>
+                    </div>
+                    <div class="profile-stats">
+                        <div class="stat-item">
+                            <div class="stat-value" id="total-sessions">0</div>
+                            <div class="stat-label">Study Sessions</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="total-hours">0h</div>
+                            <div class="stat-label">Total Hours</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="current-streak">0</div>
+                            <div class="stat-label">Day Streak</div>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="profile-form" class="profile-form">
+                    <div class="form-group">
+                        <label for="profile-name">Name</label>
+                        <input type="text" id="profile-name" class="form-input" placeholder="Your name" required>
+                        <span class="form-hint">This is how you'll be identified in LumaStudy</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="profile-email">Email</label>
+                        <input type="email" id="profile-email" class="form-input" placeholder="your.email@example.com" required>
+                        <span class="form-hint">Your email address (stored locally)</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="profile-bio">Bio</label>
+                        <textarea id="profile-bio" class="form-input form-textarea" placeholder="Tell us about yourself and your study goals..." rows="4"></textarea>
+                        <span class="form-hint">Share your study goals, interests, or motivation</span>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                        <button type="button" id="cancel-btn" class="btn btn-secondary">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Avatar Selector Modal -->
+            <div id="avatar-modal" class="modal" style="display: none;">
+                <div class="modal-backdrop"></div>
+                <div class="modal-container glass-card">
+                    <div class="modal-header">
+                        <h2>Choose Your Avatar</h2>
+                        <button class="modal-close" id="close-avatar-modal">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="avatar-grid" id="avatar-grid">
+                            <!-- Avatars will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account Information -->
+            <div class="account-info glass-card">
+                <h2>Account Information</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">Member Since</div>
+                        <div class="info-value" id="member-since">-</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Last Login</div>
+                        <div class="info-value" id="last-login">-</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">User ID</div>
+                        <div class="info-value" id="user-id">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        // Available avatars
+        const avatars = [
+            '👤', '😊', '🎓', '📚', '🧠', '💡', '⭐', '🚀',
+            '🎯', '🏆', '💪', '🔥', '✨', '🌟', '🎨', '🎭',
+            '🦉', '🐱', '🐶', '🐼', '🦊', '🐨', '🦁', '🐯'
+        ];
+
+        let originalUserData = null;
+
+        // Load user profile
+        function loadProfile() {
+            const userData = LumaData.getUser();
+            originalUserData = { ...userData };
+
+            // Populate form
+            document.getElementById('profile-name').value = userData.name || '';
+            document.getElementById('profile-email').value = userData.email || '';
+            document.getElementById('profile-bio').value = userData.bio || '';
+            document.getElementById('avatar-display').textContent = userData.avatar || '👤';
+
+            // Load stats
+            loadStats();
+
+            // Load account info
+            loadAccountInfo(userData);
+        }
+
+        // Load user stats
+        function loadStats() {
+            const sessionsData = LumaData.getSessions();
+            const sessions = sessionsData.sessions || [];
+
+            // Total sessions
+            document.getElementById('total-sessions').textContent = sessions.length;
+
+            // Total hours
+            const totalSeconds = sessions.reduce((sum, s) => sum + (s.duration || 0), 0);
+            const totalHours = Math.floor(totalSeconds / 3600);
+            const remainingMinutes = Math.floor((totalSeconds % 3600) / 60);
+            document.getElementById('total-hours').textContent = 
+                totalHours > 0 ? `${totalHours}h ${remainingMinutes}m` : `${remainingMinutes}m`;
+
+            // Current streak
+            document.getElementById('current-streak').textContent = getCurrentStreak();
+        }
+
+        // Load account information
+        function loadAccountInfo(userData) {
+            // Member since
+            const memberSince = new Date(userData.createdAt);
+            document.getElementById('member-since').textContent = memberSince.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+
+            // Last login
+            const lastLogin = new Date(userData.lastLogin);
+            document.getElementById('last-login').textContent = lastLogin.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+
+            // User ID (shortened)
+            document.getElementById('user-id').textContent = userData.id.substring(0, 8) + '...';
+        }
+
+        // Save profile
+        document.getElementById('profile-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const userData = LumaData.getUser();
+            userData.name = document.getElementById('profile-name').value.trim();
+            userData.email = document.getElementById('profile-email').value.trim();
+            userData.bio = document.getElementById('profile-bio').value.trim();
+
+            if (LumaData.set('luma_user', userData)) {
+                originalUserData = { ...userData };
+                
+                // Show success message
+                const submitBtn = e.target.querySelector('button[type="submit"]');
+                const originalText = submitBtn.textContent;
+                submitBtn.textContent = '✓ Saved!';
+                submitBtn.style.background = 'linear-gradient(135deg, #10B981, #34D399)';
+                
+                setTimeout(() => {
+                    submitBtn.textContent = originalText;
+                    submitBtn.style.background = '';
+                }, 2000);
+            } else {
+                alert('Failed to save profile. Please try again.');
+            }
+        });
+
+        // Cancel button
+        document.getElementById('cancel-btn').addEventListener('click', () => {
+            if (originalUserData) {
+                document.getElementById('profile-name').value = originalUserData.name || '';
+                document.getElementById('profile-email').value = originalUserData.email || '';
+                document.getElementById('profile-bio').value = originalUserData.bio || '';
+            }
+        });
+
+        // Avatar selection
+        document.getElementById('change-avatar-btn').addEventListener('click', () => {
+            document.getElementById('avatar-modal').style.display = 'flex';
+            loadAvatarGrid();
+        });
+
+        document.getElementById('close-avatar-modal').addEventListener('click', () => {
+            document.getElementById('avatar-modal').style.display = 'none';
+        });
+
+        // Close modal on backdrop click
+        document.querySelector('.modal-backdrop').addEventListener('click', () => {
+            document.getElementById('avatar-modal').style.display = 'none';
+        });
+
+        // Load avatar grid
+        function loadAvatarGrid() {
+            const grid = document.getElementById('avatar-grid');
+            grid.innerHTML = '';
+
+            avatars.forEach(avatar => {
+                const avatarBtn = document.createElement('button');
+                avatarBtn.className = 'avatar-option';
+                avatarBtn.textContent = avatar;
+                avatarBtn.type = 'button';
+
+                avatarBtn.addEventListener('click', () => {
+                    const userData = LumaData.getUser();
+                    userData.avatar = avatar;
+                    LumaData.set('luma_user', userData);
+                    
+                    document.getElementById('avatar-display').textContent = avatar;
+                    document.getElementById('avatar-modal').style.display = 'none';
+                });
+
+                grid.appendChild(avatarBtn);
+            });
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadProfile();
+        });
+    </script>
+</body>
+</html>

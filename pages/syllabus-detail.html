@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Syllabus Details - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="container">
+        <div class="breadcrumb">
+            <a href="syllabus-list.html">Syllabi</a>
+            <span class="breadcrumb-separator">›</span>
+            <span id="breadcrumb-title">Loading...</span>
+        </div>
+
+        <div class="page-header">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
+                <div style="flex: 1;">
+                    <h1 id="syllabus-title">Loading...</h1>
+                    <p class="subtitle" id="syllabus-description"></p>
+                </div>
+                <a href="#" id="edit-syllabus-btn" class="btn btn-secondary">Edit Syllabus</a>
+            </div>
+        </div>
+
+        <div class="glass-card" style="margin-top: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2>Units</h2>
+                <button class="btn btn-primary" onclick="showAddUnitForm()">
+                    <span class="icon">+</span> Add Unit
+                </button>
+            </div>
+
+            <!-- Add Unit Form (hidden by default) -->
+            <div id="add-unit-form" class="glass-card" style="display: none; margin-bottom: 2rem; background: rgba(255, 255, 255, 0.05);">
+                <h3 style="margin-bottom: 1rem;">Add New Unit</h3>
+                <form id="unit-form">
+                    <div class="form-group">
+                        <label for="unit-title">Unit Title *</label>
+                        <input 
+                            type="text" 
+                            id="unit-title" 
+                            class="form-input" 
+                            placeholder="e.g., Introduction to Arrays"
+                            required
+                            maxlength="100"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="unit-description">Description *</label>
+                        <textarea 
+                            id="unit-description" 
+                            class="form-input" 
+                            rows="3"
+                            placeholder="Describe what this unit covers..."
+                            required
+                            maxlength="300"
+                        ></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="hideAddUnitForm()">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Add Unit</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Units List -->
+            <div id="units-list" class="units-list">
+                <!-- Units will be dynamically loaded here -->
+            </div>
+
+            <div id="empty-units" class="empty-state" style="display: none; padding: 2rem;">
+                <div class="empty-icon">📚</div>
+                <p>No units yet. Add your first unit to start organizing topics.</p>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <!-- Delete Unit Modal -->
+    <div id="delete-unit-modal" class="modal" style="display: none;">
+        <div class="modal-backdrop"></div>
+        <div class="modal-container glass-card">
+            <h2>Delete Unit?</h2>
+            <p>Are you sure you want to delete this unit? This will also delete all associated topics. This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeDeleteUnitModal()">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmDeleteUnit()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Unit Modal -->
+    <div id="edit-unit-modal" class="modal" style="display: none;">
+        <div class="modal-backdrop"></div>
+        <div class="modal-container glass-card">
+            <h2>Edit Unit</h2>
+            <form id="edit-unit-form">
+                <div class="form-group">
+                    <label for="edit-unit-title">Unit Title *</label>
+                    <input 
+                        type="text" 
+                        id="edit-unit-title" 
+                        class="form-input" 
+                        required
+                        maxlength="100"
+                    >
+                </div>
+                <div class="form-group">
+                    <label for="edit-unit-description">Description *</label>
+                    <textarea 
+                        id="edit-unit-description" 
+                        class="form-input" 
+                        rows="3"
+                        required
+                        maxlength="300"
+                    ></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeEditUnitModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../script.js"></script>
+    <script>
+        let currentSyllabusId = null;
+        let unitToDelete = null;
+        let unitToEdit = null;
+        let draggedElement = null;
+
+        // Get syllabus ID from URL
+        function getSyllabusId() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('id');
+        }
+
+        // Load syllabus details
+        function loadSyllabusDetails() {
+            currentSyllabusId = getSyllabusId();
+            
+            if (!currentSyllabusId) {
+                alert('No syllabus specified');
+                window.location.href = 'syllabus-list.html';
+                return;
+            }
+
+            const syllabusData = LumaData.getSyllabi();
+            const syllabus = syllabusData.syllabi.find(s => s.id === currentSyllabusId);
+
+            if (!syllabus) {
+                alert('Syllabus not found');
+                window.location.href = 'syllabus-list.html';
+                return;
+            }
+
+            document.getElementById('syllabus-title').textContent = syllabus.title;
+            document.getElementById('syllabus-description').textContent = syllabus.description;
+            document.getElementById('breadcrumb-title').textContent = syllabus.title;
+            document.getElementById('edit-syllabus-btn').href = `syllabus-create.html?id=${syllabus.id}`;
+
+            loadUnits();
+        }
+
+        // Load units for this syllabus
+        function loadUnits() {
+            const unitsData = LumaData.getUnits();
+            const units = unitsData.units
+                .filter(u => u.syllabusId === currentSyllabusId)
+                .sort((a, b) => a.order - b.order);
+
+            const unitsList = document.getElementById('units-list');
+            const emptyState = document.getElementById('empty-units');
+
+            if (units.length === 0) {
+                unitsList.style.display = 'none';
+                emptyState.style.display = 'flex';
+                return;
+            }
+
+            unitsList.style.display = 'flex';
+            emptyState.style.display = 'none';
+
+            // Get topics count for each unit
+            const topicsData = LumaData.getTopics();
+
+            unitsList.innerHTML = units.map((unit, index) => {
+                const topicCount = topicsData.topics.filter(t => t.unitId === unit.id).length;
+                
+                return `
+                    <div class="unit-item glass-card" draggable="true" data-unit-id="${unit.id}" data-order="${unit.order}">
+                        <span class="drag-handle">☰</span>
+                        <div class="unit-content">
+                            <div class="unit-title">${sanitizeHTML(unit.title)}</div>
+                            <div class="unit-description">${sanitizeHTML(unit.description)}</div>
+                            <div class="meta-item" style="margin-top: 0.5rem;">📄 ${topicCount} topic${topicCount !== 1 ? 's' : ''}</div>
+                        </div>
+                        <div class="unit-actions">
+                            <button class="btn-icon" onclick="editUnit('${unit.id}')" title="Edit">
+                                <span>✏️</span>
+                            </button>
+                            <button class="btn-icon" onclick="showDeleteUnitModal('${unit.id}')" title="Delete">
+                                <span>🗑️</span>
+                            </button>
+                            <a href="unit-detail.html?id=${unit.id}" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                                View Topics
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Initialize drag and drop
+            initializeDragAndDrop();
+        }
+
+        // Show add unit form
+        function showAddUnitForm() {
+            document.getElementById('add-unit-form').style.display = 'block';
+            document.getElementById('unit-title').focus();
+        }
+
+        // Hide add unit form
+        function hideAddUnitForm() {
+            document.getElementById('add-unit-form').style.display = 'none';
+            document.getElementById('unit-form').reset();
+        }
+
+        // Handle add unit form submission
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('unit-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const title = document.getElementById('unit-title').value.trim();
+                const description = document.getElementById('unit-description').value.trim();
+
+                if (!title || !description) {
+                    alert('Please fill in all required fields');
+                    return;
+                }
+
+                const unitsData = LumaData.getUnits();
+                
+                // Calculate next order number
+                const existingUnits = unitsData.units.filter(u => u.syllabusId === currentSyllabusId);
+                const nextOrder = existingUnits.length > 0 
+                    ? Math.max(...existingUnits.map(u => u.order)) + 1 
+                    : 0;
+
+                const newUnit = {
+                    id: generateUUID(),
+                    syllabusId: currentSyllabusId,
+                    title,
+                    description,
+                    order: nextOrder,
+                    topicIds: []
+                };
+
+                unitsData.units.push(newUnit);
+
+                if (LumaData.set('luma_units', unitsData)) {
+                    hideAddUnitForm();
+                    loadUnits();
+                } else {
+                    alert('Failed to save unit. Please try again.');
+                }
+            });
+
+            loadSyllabusDetails();
+        });
+
+        // Edit unit
+        function editUnit(unitId) {
+            const unitsData = LumaData.getUnits();
+            const unit = unitsData.units.find(u => u.id === unitId);
+
+            if (!unit) return;
+
+            unitToEdit = unitId;
+            document.getElementById('edit-unit-title').value = unit.title;
+            document.getElementById('edit-unit-description').value = unit.description;
+            document.getElementById('edit-unit-modal').style.display = 'flex';
+        }
+
+        // Close edit unit modal
+        function closeEditUnitModal() {
+            unitToEdit = null;
+            document.getElementById('edit-unit-modal').style.display = 'none';
+            document.getElementById('edit-unit-form').reset();
+        }
+
+        // Handle edit unit form submission
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('edit-unit-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                if (!unitToEdit) return;
+
+                const title = document.getElementById('edit-unit-title').value.trim();
+                const description = document.getElementById('edit-unit-description').value.trim();
+
+                if (!title || !description) {
+                    alert('Please fill in all required fields');
+                    return;
+                }
+
+                const unitsData = LumaData.getUnits();
+                const unitIndex = unitsData.units.findIndex(u => u.id === unitToEdit);
+
+                if (unitIndex !== -1) {
+                    unitsData.units[unitIndex] = {
+                        ...unitsData.units[unitIndex],
+                        title,
+                        description,
+                        updatedAt: Date.now()
+                    };
+
+                    if (LumaData.set('luma_units', unitsData)) {
+                        closeEditUnitModal();
+                        loadUnits();
+                    } else {
+                        alert('Failed to update unit. Please try again.');
+                    }
+                }
+            });
+        });
+
+        // Show delete unit modal
+        function showDeleteUnitModal(unitId) {
+            unitToDelete = unitId;
+            document.getElementById('delete-unit-modal').style.display = 'flex';
+        }
+
+        // Close delete unit modal
+        function closeDeleteUnitModal() {
+            unitToDelete = null;
+            document.getElementById('delete-unit-modal').style.display = 'none';
+        }
+
+        // Confirm delete unit
+        function confirmDeleteUnit() {
+            if (!unitToDelete) return;
+
+            const unitsData = LumaData.getUnits();
+            const topicsData = LumaData.getTopics();
+
+            // Delete topics associated with this unit
+            topicsData.topics = topicsData.topics.filter(t => t.unitId !== unitToDelete);
+            LumaData.set('luma_topics', topicsData);
+
+            // Delete the unit
+            unitsData.units = unitsData.units.filter(u => u.id !== unitToDelete);
+            LumaData.set('luma_units', unitsData);
+
+            closeDeleteUnitModal();
+            loadUnits();
+        }
+
+        // Initialize drag and drop for reordering
+        function initializeDragAndDrop() {
+            const unitItems = document.querySelectorAll('.unit-item');
+
+            unitItems.forEach(item => {
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragover', handleDragOver);
+                item.addEventListener('drop', handleDrop);
+                item.addEventListener('dragend', handleDragEnd);
+            });
+        }
+
+        function handleDragStart(e) {
+            draggedElement = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', this.innerHTML);
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) {
+                e.preventDefault();
+            }
+            e.dataTransfer.dropEffect = 'move';
+            
+            if (this !== draggedElement) {
+                const rect = this.getBoundingClientRect();
+                const midpoint = rect.top + rect.height / 2;
+                
+                if (e.clientY < midpoint) {
+                    this.parentNode.insertBefore(draggedElement, this);
+                } else {
+                    this.parentNode.insertBefore(draggedElement, this.nextSibling);
+                }
+            }
+            
+            return false;
+        }
+
+        function handleDrop(e) {
+            if (e.stopPropagation) {
+                e.stopPropagation();
+            }
+            return false;
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+            
+            // Update order in localStorage
+            const unitItems = document.querySelectorAll('.unit-item');
+            const unitsData = LumaData.getUnits();
+            
+            unitItems.forEach((item, index) => {
+                const unitId = item.getAttribute('data-unit-id');
+                const unit = unitsData.units.find(u => u.id === unitId);
+                if (unit) {
+                    unit.order = index;
+                }
+            });
+            
+            LumaData.set('luma_units', unitsData);
+        }
+
+        // Sanitize HTML
+        function sanitizeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

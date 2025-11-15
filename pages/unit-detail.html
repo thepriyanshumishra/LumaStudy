@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unit Details - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="container">
+        <div class="breadcrumb">
+            <a href="syllabus-list.html">Syllabi</a>
+            <span class="breadcrumb-separator">›</span>
+            <a href="#" id="breadcrumb-syllabus">Loading...</a>
+            <span class="breadcrumb-separator">›</span>
+            <span id="breadcrumb-unit">Loading...</span>
+        </div>
+
+        <div class="page-header">
+            <h1 id="unit-title">Loading...</h1>
+            <p class="subtitle" id="unit-description"></p>
+        </div>
+
+        <div class="action-bar">
+            <button class="btn btn-primary" onclick="showAddTopicForm()">
+                <span class="icon">+</span> Add Topic
+            </button>
+        </div>
+
+        <!-- Add Topic Form (hidden by default) -->
+        <div id="add-topic-form" class="glass-card" style="display: none; margin-top: 2rem;">
+            <h2 style="margin-bottom: 1rem;">Add New Topic</h2>
+            <form id="topic-form">
+                <div class="form-group">
+                    <label for="topic-title">Topic Title *</label>
+                    <input 
+                        type="text" 
+                        id="topic-title" 
+                        class="form-input" 
+                        placeholder="e.g., Binary Search Algorithm"
+                        required
+                        maxlength="100"
+                    >
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="hideAddTopicForm()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Topic</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Topics List -->
+        <div id="topics-list" class="topics-list">
+            <!-- Topics will be dynamically loaded here -->
+        </div>
+
+        <div id="empty-topics" class="empty-state" style="display: none;">
+            <div class="empty-icon">📝</div>
+            <h2>No Topics Yet</h2>
+            <p>Add your first topic to start taking notes and creating study materials</p>
+            <button class="btn btn-primary" onclick="showAddTopicForm()">Add Topic</button>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <!-- Delete Topic Modal -->
+    <div id="delete-topic-modal" class="modal" style="display: none;">
+        <div class="modal-backdrop"></div>
+        <div class="modal-container glass-card">
+            <h2>Delete Topic?</h2>
+            <p>Are you sure you want to delete this topic? This will also delete all associated notes, flashcards, and quizzes. This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeDeleteTopicModal()">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmDeleteTopic()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../script.js"></script>
+    <script>
+        let currentUnitId = null;
+        let currentSyllabusId = null;
+        let topicToDelete = null;
+
+        // Get unit ID from URL
+        function getUnitId() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('id');
+        }
+
+        // Load unit details
+        function loadUnitDetails() {
+            currentUnitId = getUnitId();
+            
+            if (!currentUnitId) {
+                alert('No unit specified');
+                window.location.href = 'syllabus-list.html';
+                return;
+            }
+
+            const unitsData = LumaData.getUnits();
+            const unit = unitsData.units.find(u => u.id === currentUnitId);
+
+            if (!unit) {
+                alert('Unit not found');
+                window.location.href = 'syllabus-list.html';
+                return;
+            }
+
+            currentSyllabusId = unit.syllabusId;
+
+            // Load syllabus info for breadcrumb
+            const syllabusData = LumaData.getSyllabi();
+            const syllabus = syllabusData.syllabi.find(s => s.id === currentSyllabusId);
+
+            if (syllabus) {
+                const breadcrumbSyllabus = document.getElementById('breadcrumb-syllabus');
+                breadcrumbSyllabus.textContent = syllabus.title;
+                breadcrumbSyllabus.href = `syllabus-detail.html?id=${syllabus.id}`;
+            }
+
+            document.getElementById('unit-title').textContent = unit.title;
+            document.getElementById('unit-description').textContent = unit.description;
+            document.getElementById('breadcrumb-unit').textContent = unit.title;
+
+            loadTopics();
+        }
+
+        // Load topics for this unit
+        function loadTopics() {
+            const topicsData = LumaData.getTopics();
+            const topics = topicsData.topics.filter(t => t.unitId === currentUnitId);
+
+            const topicsList = document.getElementById('topics-list');
+            const emptyState = document.getElementById('empty-topics');
+
+            if (topics.length === 0) {
+                topicsList.style.display = 'none';
+                emptyState.style.display = 'flex';
+                return;
+            }
+
+            topicsList.style.display = 'grid';
+            emptyState.style.display = 'none';
+
+            // Get flashcards and quizzes count for each topic
+            const flashcardsData = LumaData.getFlashcards();
+            const quizzesData = LumaData.getQuizzes();
+
+            topicsList.innerHTML = topics.map(topic => {
+                const flashcardCount = (topic.flashcardIds || []).length;
+                const quizCount = (topic.quizIds || []).length;
+                const hasNotes = topic.notes && topic.notes.trim().length > 0;
+                const createdDate = new Date(topic.createdAt).toLocaleDateString();
+
+                return `
+                    <div class="topic-card glass-card glass-card-hover">
+                        <div class="topic-header">
+                            <h3 class="topic-title">${sanitizeHTML(topic.title)}</h3>
+                            <button class="btn-icon" onclick="showDeleteTopicModal('${topic.id}')" title="Delete">
+                                <span>🗑️</span>
+                            </button>
+                        </div>
+                        <div class="topic-meta">
+                            <span class="meta-item">${hasNotes ? '📝' : '📄'} ${hasNotes ? 'Has notes' : 'No notes'}</span>
+                            <span class="meta-item">🃏 ${flashcardCount} cards</span>
+                            <span class="meta-item">📊 ${quizCount} quizzes</span>
+                        </div>
+                        <div class="topic-meta">
+                            <span class="meta-item">📅 ${createdDate}</span>
+                        </div>
+                        <a href="topic.html?id=${topic.id}" class="btn btn-primary btn-block" style="margin-top: 1rem;">
+                            Open Topic
+                        </a>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Show add topic form
+        function showAddTopicForm() {
+            document.getElementById('add-topic-form').style.display = 'block';
+            document.getElementById('topic-title').focus();
+        }
+
+        // Hide add topic form
+        function hideAddTopicForm() {
+            document.getElementById('add-topic-form').style.display = 'none';
+            document.getElementById('topic-form').reset();
+        }
+
+        // Handle add topic form submission
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('topic-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const title = document.getElementById('topic-title').value.trim();
+
+                if (!title) {
+                    alert('Please enter a topic title');
+                    return;
+                }
+
+                const topicsData = LumaData.getTopics();
+
+                const newTopic = {
+                    id: generateUUID(),
+                    unitId: currentUnitId,
+                    title,
+                    notes: '',
+                    flashcardIds: [],
+                    quizIds: [],
+                    createdAt: Date.now(),
+                    updatedAt: Date.now()
+                };
+
+                topicsData.topics.push(newTopic);
+
+                if (LumaData.set('luma_topics', topicsData)) {
+                    hideAddTopicForm();
+                    loadTopics();
+                } else {
+                    alert('Failed to save topic. Please try again.');
+                }
+            });
+
+            loadUnitDetails();
+        });
+
+        // Show delete topic modal
+        function showDeleteTopicModal(topicId) {
+            topicToDelete = topicId;
+            document.getElementById('delete-topic-modal').style.display = 'flex';
+        }
+
+        // Close delete topic modal
+        function closeDeleteTopicModal() {
+            topicToDelete = null;
+            document.getElementById('delete-topic-modal').style.display = 'none';
+        }
+
+        // Confirm delete topic
+        function confirmDeleteTopic() {
+            if (!topicToDelete) return;
+
+            const topicsData = LumaData.getTopics();
+            
+            // Delete the topic
+            topicsData.topics = topicsData.topics.filter(t => t.id !== topicToDelete);
+            LumaData.set('luma_topics', topicsData);
+
+            closeDeleteTopicModal();
+            loadTopics();
+        }
+
+        // Sanitize HTML
+        function sanitizeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

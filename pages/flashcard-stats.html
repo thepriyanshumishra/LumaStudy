@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcard Statistics - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <div class="breadcrumb">
+                <a href="flashcards-home.html">Flashcards</a> / Statistics
+            </div>
+            <h1>📊 Flashcard Statistics</h1>
+            <p class="subtitle">Track your learning progress and mastery</p>
+        </div>
+
+        <!-- Overall Statistics -->
+        <div class="stats-overview">
+            <div class="glass-card stat-card">
+                <div class="stat-icon">📚</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="total-cards">0</div>
+                    <div class="stat-label">Total Cards</div>
+                </div>
+            </div>
+            <div class="glass-card stat-card">
+                <div class="stat-icon">⏰</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="due-cards">0</div>
+                    <div class="stat-label">Due for Review</div>
+                </div>
+            </div>
+            <div class="glass-card stat-card">
+                <div class="stat-icon">✨</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="mastered-cards">0</div>
+                    <div class="stat-label">Mastered</div>
+                </div>
+            </div>
+            <div class="glass-card stat-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="mastery-percentage">0%</div>
+                    <div class="stat-label">Mastery Rate</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Deck Breakdown -->
+        <div class="section">
+            <h2>Deck Breakdown</h2>
+            <div id="deck-breakdown" class="deck-breakdown">
+                <!-- Deck stats will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Review History Chart -->
+        <div class="section">
+            <h2>Review History (Last 30 Days)</h2>
+            <div class="glass-card chart-container">
+                <canvas id="reviewHistoryChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Mastery Distribution -->
+        <div class="section">
+            <h2>Mastery Distribution</h2>
+            <div class="glass-card chart-container">
+                <canvas id="masteryChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Learning Progress -->
+        <div class="section">
+            <h2>Learning Progress</h2>
+            <div class="glass-card">
+                <div class="progress-breakdown">
+                    <div class="progress-item">
+                        <div class="progress-label">
+                            <span>New Cards</span>
+                            <span id="new-cards-count">0</span>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill" id="new-cards-bar" style="width: 0%; background: var(--accent-stress);"></div>
+                        </div>
+                    </div>
+                    <div class="progress-item">
+                        <div class="progress-label">
+                            <span>Learning</span>
+                            <span id="learning-cards-count">0</span>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill" id="learning-cards-bar" style="width: 0%; background: var(--accent-energetic);"></div>
+                        </div>
+                    </div>
+                    <div class="progress-item">
+                        <div class="progress-label">
+                            <span>Review</span>
+                            <span id="review-cards-count">0</span>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill" id="review-cards-bar" style="width: 0%; background: var(--accent-calm);"></div>
+                        </div>
+                    </div>
+                    <div class="progress-item">
+                        <div class="progress-label">
+                            <span>Mastered</span>
+                            <span id="mastered-cards-count">0</span>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill" id="mastered-cards-bar" style="width: 0%; background: var(--accent-focus);"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Reviews -->
+        <div class="section">
+            <h2>Upcoming Reviews (Next 7 Days)</h2>
+            <div class="glass-card chart-container">
+                <canvas id="upcomingReviewsChart"></canvas>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        let reviewHistoryChart = null;
+        let masteryChart = null;
+        let upcomingReviewsChart = null;
+
+        // Load and calculate statistics
+        function loadStatistics() {
+            const flashcardsData = LumaData.getFlashcards();
+            const cards = flashcardsData.cards || [];
+            const decks = flashcardsData.decks || [];
+
+            if (cards.length === 0) {
+                showEmptyState();
+                return;
+            }
+
+            // Calculate overall statistics
+            const totalCards = cards.length;
+            const dueCards = cards.filter(card => !card.nextReview || card.nextReview <= Date.now()).length;
+            const masteredCards = cards.filter(card => card.repetitions >= 3 && card.easeFactor >= 2.5).length;
+            const masteryPercentage = totalCards > 0 ? Math.round((masteredCards / totalCards) * 100) : 0;
+
+            document.getElementById('total-cards').textContent = totalCards;
+            document.getElementById('due-cards').textContent = dueCards;
+            document.getElementById('mastered-cards').textContent = masteredCards;
+            document.getElementById('mastery-percentage').textContent = `${masteryPercentage}%`;
+
+            // Calculate learning progress
+            const newCards = cards.filter(card => card.repetitions === 0).length;
+            const learningCards = cards.filter(card => card.repetitions > 0 && card.repetitions < 3).length;
+            const reviewCards = cards.filter(card => card.repetitions >= 3 && card.easeFactor < 2.5).length;
+
+            document.getElementById('new-cards-count').textContent = newCards;
+            document.getElementById('learning-cards-count').textContent = learningCards;
+            document.getElementById('review-cards-count').textContent = reviewCards;
+            document.getElementById('mastered-cards-count').textContent = masteredCards;
+
+            // Update progress bars
+            if (totalCards > 0) {
+                document.getElementById('new-cards-bar').style.width = `${(newCards / totalCards) * 100}%`;
+                document.getElementById('learning-cards-bar').style.width = `${(learningCards / totalCards) * 100}%`;
+                document.getElementById('review-cards-bar').style.width = `${(reviewCards / totalCards) * 100}%`;
+                document.getElementById('mastered-cards-bar').style.width = `${(masteredCards / totalCards) * 100}%`;
+            }
+
+            // Load deck breakdown
+            loadDeckBreakdown(decks, cards);
+
+            // Load charts
+            loadReviewHistoryChart(cards);
+            loadMasteryChart(cards);
+            loadUpcomingReviewsChart(cards);
+        }
+
+        // Load deck breakdown
+        function loadDeckBreakdown(decks, cards) {
+            const deckBreakdown = document.getElementById('deck-breakdown');
+            
+            if (decks.length === 0) {
+                deckBreakdown.innerHTML = '<p>No decks available</p>';
+                return;
+            }
+
+            deckBreakdown.innerHTML = decks.map(deck => {
+                const deckCards = cards.filter(card => card.deckId === deck.id);
+                const deckDue = deckCards.filter(card => !card.nextReview || card.nextReview <= Date.now()).length;
+                const deckMastered = deckCards.filter(card => card.repetitions >= 3 && card.easeFactor >= 2.5).length;
+                const deckMasteryRate = deckCards.length > 0 ? Math.round((deckMastered / deckCards.length) * 100) : 0;
+
+                return `
+                    <div class="glass-card deck-stat-card">
+                        <h3>${escapeHtml(deck.title)}</h3>
+                        <div class="deck-stat-grid">
+                            <div class="deck-stat-item">
+                                <span class="deck-stat-value">${deckCards.length}</span>
+                                <span class="deck-stat-label">Total</span>
+                            </div>
+                            <div class="deck-stat-item">
+                                <span class="deck-stat-value">${deckDue}</span>
+                                <span class="deck-stat-label">Due</span>
+                            </div>
+                            <div class="deck-stat-item">
+                                <span class="deck-stat-value">${deckMastered}</span>
+                                <span class="deck-stat-label">Mastered</span>
+                            </div>
+                            <div class="deck-stat-item">
+                                <span class="deck-stat-value">${deckMasteryRate}%</span>
+                                <span class="deck-stat-label">Mastery</span>
+                            </div>
+                        </div>
+                        <a href="flashcard-deck.html?deckId=${deck.id}" class="btn btn-sm btn-secondary">View Deck</a>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Load review history chart
+        function loadReviewHistoryChart(cards) {
+            const ctx = document.getElementById('reviewHistoryChart');
+            
+            // Calculate reviews per day for last 30 days
+            const today = new Date();
+            const reviewData = [];
+            const labels = [];
+
+            for (let i = 29; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                date.setHours(0, 0, 0, 0);
+                
+                const nextDate = new Date(date);
+                nextDate.setDate(nextDate.getDate() + 1);
+
+                // Count cards reviewed on this day (cards with nextReview set on this day)
+                const reviewedCount = cards.filter(card => {
+                    if (!card.nextReview) return false;
+                    const reviewDate = new Date(card.nextReview - (card.interval * 86400000));
+                    return reviewDate >= date && reviewDate < nextDate;
+                }).length;
+
+                reviewData.push(reviewedCount);
+                labels.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+            }
+
+            if (reviewHistoryChart) {
+                reviewHistoryChart.destroy();
+            }
+
+            reviewHistoryChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Cards Reviewed',
+                        data: reviewData,
+                        borderColor: 'rgba(161, 196, 253, 1)',
+                        backgroundColor: 'rgba(161, 196, 253, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load mastery distribution chart
+        function loadMasteryChart(cards) {
+            const ctx = document.getElementById('masteryChart');
+            
+            const newCards = cards.filter(card => card.repetitions === 0).length;
+            const learningCards = cards.filter(card => card.repetitions > 0 && card.repetitions < 3).length;
+            const reviewCards = cards.filter(card => card.repetitions >= 3 && card.easeFactor < 2.5).length;
+            const masteredCards = cards.filter(card => card.repetitions >= 3 && card.easeFactor >= 2.5).length;
+
+            if (masteryChart) {
+                masteryChart.destroy();
+            }
+
+            masteryChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['New', 'Learning', 'Review', 'Mastered'],
+                    datasets: [{
+                        data: [newCards, learningCards, reviewCards, masteredCards],
+                        backgroundColor: [
+                            'rgba(255, 138, 138, 0.8)',
+                            'rgba(255, 214, 107, 0.8)',
+                            'rgba(142, 197, 252, 0.8)',
+                            'rgba(94, 241, 215, 0.8)'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load upcoming reviews chart
+        function loadUpcomingReviewsChart(cards) {
+            const ctx = document.getElementById('upcomingReviewsChart');
+            
+            // Calculate upcoming reviews for next 7 days
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const upcomingData = [];
+            const labels = [];
+
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(today);
+                date.setDate(date.getDate() + i);
+                
+                const nextDate = new Date(date);
+                nextDate.setDate(nextDate.getDate() + 1);
+
+                // Count cards due on this day
+                const dueCount = cards.filter(card => {
+                    if (!card.nextReview) return i === 0; // New cards count as due today
+                    const reviewDate = new Date(card.nextReview);
+                    return reviewDate >= date && reviewDate < nextDate;
+                }).length;
+
+                upcomingData.push(dueCount);
+                labels.push(date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+            }
+
+            if (upcomingReviewsChart) {
+                upcomingReviewsChart.destroy();
+            }
+
+            upcomingReviewsChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Cards Due',
+                        data: upcomingData,
+                        backgroundColor: 'rgba(94, 241, 215, 0.8)',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function showEmptyState() {
+            document.querySelector('.container').innerHTML = `
+                <div class="empty-state">
+                    <div class="glass-card text-center">
+                        <h2>No Flashcards Yet</h2>
+                        <p>Create some flashcards to see your statistics</p>
+                        <a href="flashcard-create.html" class="btn btn-primary">Create Flashcards</a>
+                    </div>
+                </div>
+            `;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStatistics();
+        });
+    </script>
+</body>
+</html>

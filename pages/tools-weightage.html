@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unit Weightage Tool - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+    
+    <main class="page-content">
+        <div class="page-hero">
+            <h1 class="page-title">Unit Weightage Tool</h1>
+            <p class="page-subtitle">Prioritize your study topics based on exam weightage</p>
+        </div>
+
+        <div class="weightage-container">
+            <div class="glass-card">
+                <h2>Select Syllabus</h2>
+                <p class="form-description">Choose a syllabus to analyze topic priorities</p>
+                
+                <div class="form-group">
+                    <label>Syllabus</label>
+                    <select class="form-input" id="syllabus-select" onchange="loadUnits()">
+                        <option value="">Select a syllabus</option>
+                    </select>
+                </div>
+
+                <div id="units-section" style="display: none; margin-top: 2rem;">
+                    <h3>Set Unit Weightage</h3>
+                    <p class="form-description">Enter the percentage weightage for each unit in your exam</p>
+                    <div id="units-list"></div>
+                    
+                    <div class="weightage-total" id="total-display">
+                        <span>Total Weightage:</span>
+                        <span id="total-percentage">0%</span>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="calculatePriorities()" style="margin-top: 1rem;">
+                        Calculate Priorities
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-card" id="results-section" style="margin-top: 2rem; display: none;">
+                <h2>Topic Priorities</h2>
+                <p class="section-description">Topics sorted by priority score (weightage × difficulty)</p>
+                
+                <div class="priority-legend">
+                    <div class="legend-item">
+                        <span class="priority-badge high">High</span>
+                        <span>Focus here first</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="priority-badge medium">Medium</span>
+                        <span>Important but manageable</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="priority-badge low">Low</span>
+                        <span>Review when time permits</span>
+                    </div>
+                </div>
+
+                <div id="topics-list"></div>
+            </div>
+
+            <div class="glass-card" style="margin-top: 2rem;">
+                <h3>How Priority is Calculated</h3>
+                <div class="info-content">
+                    <p>The priority score helps you focus on the most important topics based on:</p>
+                    <ul class="info-list">
+                        <li><strong>Unit Weightage:</strong> The percentage of marks allocated to each unit</li>
+                        <li><strong>Topic Distribution:</strong> Topics in higher-weighted units get higher priority</li>
+                        <li><strong>Equal Distribution:</strong> Within a unit, topics are weighted equally</li>
+                    </ul>
+                    <p style="margin-top: 1rem;">
+                        <strong>Priority Levels:</strong><br>
+                        • High: Priority score ≥ 7<br>
+                        • Medium: Priority score 4-6<br>
+                        • Low: Priority score &lt; 4
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+    
+    <script src="../script.js"></script>
+    <script>
+        let selectedSyllabus = null;
+        let unitWeightages = {};
+
+        function loadSyllabi() {
+            const syllabusData = LumaData.getSyllabi();
+            const select = document.getElementById('syllabus-select');
+            
+            select.innerHTML = '<option value="">Select a syllabus</option>';
+            
+            if (syllabusData && syllabusData.syllabi && syllabusData.syllabi.length > 0) {
+                syllabusData.syllabi.forEach(syllabus => {
+                    const option = document.createElement('option');
+                    option.value = syllabus.id;
+                    option.textContent = syllabus.title;
+                    select.appendChild(option);
+                });
+            } else {
+                select.innerHTML = '<option value="">No syllabi found - Create one first</option>';
+            }
+        }
+
+        function loadUnits() {
+            const syllabusId = document.getElementById('syllabus-select').value;
+            
+            if (!syllabusId) {
+                document.getElementById('units-section').style.display = 'none';
+                document.getElementById('results-section').style.display = 'none';
+                return;
+            }
+
+            selectedSyllabus = syllabusId;
+            const unitsData = LumaData.getUnits();
+            const units = unitsData.units.filter(u => u.syllabusId === syllabusId);
+
+            if (units.length === 0) {
+                document.getElementById('units-section').style.display = 'none';
+                alert('No units found in this syllabus');
+                return;
+            }
+
+            // Reset weightages
+            unitWeightages = {};
+            
+            // Render units
+            const unitsList = document.getElementById('units-list');
+            unitsList.innerHTML = '';
+
+            units.forEach(unit => {
+                const unitDiv = document.createElement('div');
+                unitDiv.className = 'unit-weightage-item';
+                unitDiv.innerHTML = `
+                    <div class="unit-info">
+                        <div class="unit-title">${unit.title}</div>
+                        <div class="unit-description">${unit.description || ''}</div>
+                    </div>
+                    <div class="unit-input">
+                        <input 
+                            type="number" 
+                            class="form-input weightage-input" 
+                            id="weight-${unit.id}"
+                            min="0" 
+                            max="100" 
+                            step="1"
+                            placeholder="0"
+                            oninput="updateTotal()"
+                        >
+                        <span class="input-suffix">%</span>
+                    </div>
+                `;
+                unitsList.appendChild(unitDiv);
+            });
+
+            document.getElementById('units-section').style.display = 'block';
+            document.getElementById('results-section').style.display = 'none';
+            updateTotal();
+        }
+
+        function updateTotal() {
+            const inputs = document.querySelectorAll('.weightage-input');
+            let total = 0;
+
+            inputs.forEach(input => {
+                const value = parseFloat(input.value) || 0;
+                total += value;
+            });
+
+            const totalDisplay = document.getElementById('total-percentage');
+            totalDisplay.textContent = total.toFixed(0) + '%';
+            
+            // Color code based on total
+            if (total === 100) {
+                totalDisplay.style.color = 'var(--accent-focus)';
+            } else if (total > 100) {
+                totalDisplay.style.color = 'var(--accent-stress)';
+            } else {
+                totalDisplay.style.color = 'var(--accent-energetic)';
+            }
+        }
+
+        function calculatePriorities() {
+            const unitsData = LumaData.getUnits();
+            const topicsData = LumaData.getTopics();
+            const units = unitsData.units.filter(u => u.syllabusId === selectedSyllabus);
+
+            // Collect weightages
+            unitWeightages = {};
+            let totalWeight = 0;
+
+            units.forEach(unit => {
+                const input = document.getElementById(`weight-${unit.id}`);
+                const weight = parseFloat(input.value) || 0;
+                unitWeightages[unit.id] = weight;
+                totalWeight += weight;
+            });
+
+            if (totalWeight === 0) {
+                alert('Please enter weightage for at least one unit');
+                return;
+            }
+
+            if (totalWeight !== 100) {
+                if (!confirm(`Total weightage is ${totalWeight}%. Continue anyway?`)) {
+                    return;
+                }
+            }
+
+            // Calculate topic priorities
+            const topicPriorities = [];
+
+            units.forEach(unit => {
+                const unitWeight = unitWeightages[unit.id] || 0;
+                const unitTopics = topicsData.topics.filter(t => t.unitId === unit.id);
+                
+                if (unitTopics.length > 0) {
+                    // Distribute unit weight equally among topics
+                    const topicWeight = unitWeight / unitTopics.length;
+                    
+                    unitTopics.forEach(topic => {
+                        // Priority score is simply the weighted percentage
+                        // Scale to 0-10 for easier interpretation
+                        const priorityScore = (topicWeight / 10);
+                        
+                        topicPriorities.push({
+                            topic: topic,
+                            unit: unit,
+                            weightage: topicWeight,
+                            priorityScore: priorityScore,
+                            priorityLevel: getPriorityLevel(priorityScore)
+                        });
+                    });
+                }
+            });
+
+            // Sort by priority score (descending)
+            topicPriorities.sort((a, b) => b.priorityScore - a.priorityScore);
+
+            // Display results
+            displayResults(topicPriorities);
+        }
+
+        function getPriorityLevel(score) {
+            if (score >= 7) return 'high';
+            if (score >= 4) return 'medium';
+            return 'low';
+        }
+
+        function displayResults(priorities) {
+            const topicsList = document.getElementById('topics-list');
+            topicsList.innerHTML = '';
+
+            if (priorities.length === 0) {
+                topicsList.innerHTML = '<p class="no-data">No topics found in the selected units</p>';
+                document.getElementById('results-section').style.display = 'block';
+                return;
+            }
+
+            priorities.forEach((item, index) => {
+                const topicCard = document.createElement('div');
+                topicCard.className = 'topic-priority-card';
+                topicCard.innerHTML = `
+                    <div class="priority-rank">#${index + 1}</div>
+                    <div class="topic-priority-content">
+                        <div class="topic-priority-header">
+                            <div class="topic-priority-title">${item.topic.title}</div>
+                            <span class="priority-badge ${item.priorityLevel}">${item.priorityLevel}</span>
+                        </div>
+                        <div class="topic-priority-meta">
+                            <span class="meta-item">📚 ${item.unit.title}</span>
+                            <span class="meta-item">⚖️ ${item.weightage.toFixed(1)}% weightage</span>
+                            <span class="meta-item">⭐ ${item.priorityScore.toFixed(1)} priority score</span>
+                        </div>
+                    </div>
+                `;
+                topicsList.appendChild(topicCard);
+            });
+
+            document.getElementById('results-section').style.display = 'block';
+            document.getElementById('results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSyllabi();
+        });
+    </script>
+
+    <style>
+        .weightage-container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .form-input {
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: inherit;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .form-description {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .section-description {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+
+        .unit-weightage-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            margin-bottom: 1rem;
+        }
+
+        .unit-info {
+            flex: 1;
+        }
+
+        .unit-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .unit-description {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .unit-input {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .weightage-input {
+            width: 100px;
+            text-align: center;
+        }
+
+        .input-suffix {
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .weightage-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem;
+            background: rgba(161, 196, 253, 0.1);
+            border-radius: 12px;
+            margin-top: 1rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        #total-percentage {
+            font-size: 1.5rem;
+        }
+
+        .priority-legend {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .priority-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .priority-badge.high {
+            background: rgba(255, 138, 138, 0.2);
+            color: var(--accent-stress);
+            border: 1px solid rgba(255, 138, 138, 0.3);
+        }
+
+        .priority-badge.medium {
+            background: rgba(255, 214, 107, 0.2);
+            color: var(--accent-energetic);
+            border: 1px solid rgba(255, 214, 107, 0.3);
+        }
+
+        .priority-badge.low {
+            background: rgba(94, 241, 215, 0.2);
+            color: var(--accent-focus);
+            border: 1px solid rgba(94, 241, 215, 0.3);
+        }
+
+        .topic-priority-card {
+            display: flex;
+            gap: 1.5rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .priority-rank {
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--primary);
+            opacity: 0.5;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .topic-priority-content {
+            flex: 1;
+        }
+
+        .topic-priority-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .topic-priority-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .topic-priority-meta {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .info-content {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .info-list {
+            list-style: none;
+            margin: 1rem 0;
+            padding-left: 0;
+        }
+
+        .info-list li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+        }
+
+        .info-list li::before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: var(--primary);
+        }
+
+        .no-data {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .unit-weightage-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .unit-input {
+                width: 100%;
+                justify-content: flex-end;
+            }
+
+            .priority-legend {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .topic-priority-card {
+                flex-direction: column;
+            }
+
+            .priority-rank {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</body>
+</html>

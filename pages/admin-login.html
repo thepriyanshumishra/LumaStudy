@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login - LumaStudy</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div id="header-container"></div>
+
+  <main class="container">
+    <div class="auth-wrapper">
+      <div class="glass-card auth-card">
+        <div class="auth-header">
+          <h1>Admin Login</h1>
+          <p>Access the LumaStudy administration panel</p>
+        </div>
+
+        <form id="adminLoginForm" class="auth-form">
+          <div class="form-group">
+            <label for="adminEmail">Admin Email</label>
+            <input 
+              type="email" 
+              id="adminEmail" 
+              name="email" 
+              placeholder="admin@lumastudy.com"
+              required
+              autocomplete="email"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="adminPassword">Password</label>
+            <input 
+              type="password" 
+              id="adminPassword" 
+              name="password" 
+              placeholder="Enter admin password"
+              required
+              autocomplete="current-password"
+            >
+          </div>
+
+          <div class="form-group checkbox-group">
+            <label>
+              <input type="checkbox" id="rememberMe" name="rememberMe">
+              <span>Remember me</span>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">
+            Login to Admin Panel
+          </button>
+
+          <div class="form-footer">
+            <p class="security-notice">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 1l6 2v4.5c0 3.5-2.5 6.5-6 7.5-3.5-1-6-4-6-7.5V3l6-2z"/>
+              </svg>
+              Secure admin access only
+            </p>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-container"></div>
+
+  <script src="../script.js"></script>
+  <script>
+    // Load components
+    loadComponent('header', document.getElementById('header-container'));
+    loadComponent('footer', document.getElementById('footer-container'));
+
+    // Handle admin login form submission
+    document.getElementById('adminLoginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const email = document.getElementById('adminEmail').value;
+      const password = document.getElementById('adminPassword').value;
+      const rememberMe = document.getElementById('rememberMe').checked;
+
+      // In a real application, this would authenticate with backend
+      // For now, store admin session in localStorage
+      const adminSession = {
+        email: email,
+        loginTime: Date.now(),
+        rememberMe: rememberMe
+      };
+
+      localStorage.setItem('luma_admin_session', JSON.stringify(adminSession));
+
+      // Redirect to admin dashboard
+      window.location.href = 'admin-dashboard.html';
+    });
+  </script>
+</body>
+</html>

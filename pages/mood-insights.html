@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mood Insights - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <div class="page-content">
+        <div class="insights-container">
+            <div class="insights-header">
+                <h1>Mood Insights & Analytics</h1>
+                <p>Understand your emotional patterns and their impact on your learning</p>
+            </div>
+
+            <!-- Mood Statistics Overview -->
+            <div class="stats-grid">
+                <div class="stat-card glass-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-value" id="totalMoods">0</div>
+                    <div class="stat-label">Total Check-ins</div>
+                </div>
+
+                <div class="stat-card glass-card">
+                    <div class="stat-icon">🎯</div>
+                    <div class="stat-value" id="mostFrequentMood">-</div>
+                    <div class="stat-label">Most Frequent Mood</div>
+                </div>
+
+                <div class="stat-card glass-card">
+                    <div class="stat-icon">📈</div>
+                    <div class="stat-value" id="avgIntensity">0</div>
+                    <div class="stat-label">Avg Intensity</div>
+                </div>
+
+                <div class="stat-card glass-card">
+                    <div class="stat-icon">🔥</div>
+                    <div class="stat-value" id="currentStreak">0</div>
+                    <div class="stat-label">Day Streak</div>
+                </div>
+            </div>
+
+            <!-- Mood Distribution Chart -->
+            <div class="chart-card glass-card">
+                <h2>Mood Distribution</h2>
+                <p class="chart-description">How often you experience each mood state</p>
+                <canvas id="moodDistributionChart"></canvas>
+            </div>
+
+            <!-- Mood Trends Over Time -->
+            <div class="chart-card glass-card">
+                <h2>Mood Trends Over Time</h2>
+                <p class="chart-description">Your mood patterns over the last 7 days</p>
+                <canvas id="moodTrendsChart"></canvas>
+            </div>
+
+            <!-- Intensity Patterns -->
+            <div class="chart-card glass-card">
+                <h2>Intensity Patterns</h2>
+                <p class="chart-description">Average intensity for each mood type</p>
+                <canvas id="intensityChart"></canvas>
+            </div>
+
+            <!-- Time of Day Analysis -->
+            <div class="chart-card glass-card">
+                <h2>Time of Day Analysis</h2>
+                <p class="chart-description">When you typically check in with each mood</p>
+                <canvas id="timeOfDayChart"></canvas>
+            </div>
+
+            <!-- Mood History Table -->
+            <div class="history-card glass-card">
+                <h2>Recent Mood History</h2>
+                <div class="history-table-container">
+                    <table class="mood-history-table" id="moodHistoryTable">
+                        <thead>
+                            <tr>
+                                <th>Mood</th>
+                                <th>Intensity</th>
+                                <th>Date & Time</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="moodHistoryBody">
+                            <!-- Will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="insights-actions">
+                <a href="mood-check.html" class="btn btn-primary">Quick Mood Check</a>
+                <a href="mood-selector.html" class="btn btn-secondary">Detailed Check-in</a>
+                <a href="dashboard.html" class="btn btn-secondary">Back to Dashboard</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        // Mood configuration
+        const moodConfig = {
+            sleepy: { emoji: '😴', label: 'Sleepy', color: '#8EC5FC' },
+            stressed: { emoji: '😰', label: 'Stressed', color: '#FF8A8A' },
+            energized: { emoji: '⚡', label: 'Energized', color: '#5EF1D7' },
+            distracted: { emoji: '🤔', label: 'Distracted', color: '#FFD66B' }
+        };
+
+        // Get mood data
+        const moodsData = LumaData.getMoods();
+        const moodHistory = moodsData.history || [];
+
+        // Calculate statistics
+        function calculateStats() {
+            if (moodHistory.length === 0) {
+                return {
+                    total: 0,
+                    mostFrequent: '-',
+                    avgIntensity: 0,
+                    streak: 0
+                };
+            }
+
+            // Total moods
+            const total = moodHistory.length;
+
+            // Most frequent mood
+            const moodCounts = {};
+            moodHistory.forEach(m => {
+                moodCounts[m.mood] = (moodCounts[m.mood] || 0) + 1;
+            });
+            const mostFrequent = Object.keys(moodCounts).reduce((a, b) => 
+                moodCounts[a] > moodCounts[b] ? a : b
+            );
+
+            // Average intensity
+            const avgIntensity = (moodHistory.reduce((sum, m) => sum + m.intensity, 0) / total).toFixed(1);
+
+            // Calculate streak (consecutive days with mood check-ins)
+            const dates = moodHistory.map(m => new Date(m.timestamp).toDateString());
+            const uniqueDates = [...new Set(dates)].sort((a, b) => new Date(b) - new Date(a));
+            
+            let streak = 0;
+            let currentDate = new Date();
+            
+            for (let date of uniqueDates) {
+                if (new Date(date).toDateString() === currentDate.toDateString()) {
+                    streak++;
+                    currentDate.setDate(currentDate.getDate() - 1);
+                } else {
+                    break;
+                }
+            }
+
+            return {
+                total,
+                mostFrequent: moodConfig[mostFrequent].emoji + ' ' + moodConfig[mostFrequent].label,
+                avgIntensity,
+                streak
+            };
+        }
+
+        // Display statistics
+        const stats = calculateStats();
+        document.getElementById('totalMoods').textContent = stats.total;
+        document.getElementById('mostFrequentMood').textContent = stats.mostFrequent;
+        document.getElementById('avgIntensity').textContent = stats.avgIntensity;
+        document.getElementById('currentStreak').textContent = stats.streak;
+
+        // Mood Distribution Chart
+        function createMoodDistributionChart() {
+            const moodCounts = { sleepy: 0, stressed: 0, energized: 0, distracted: 0 };
+            moodHistory.forEach(m => {
+                if (moodCounts.hasOwnProperty(m.mood)) {
+                    moodCounts[m.mood]++;
+                }
+            });
+
+            const ctx = document.getElementById('moodDistributionChart');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(moodCounts).map(m => moodConfig[m].emoji + ' ' + moodConfig[m].label),
+                    datasets: [{
+                        data: Object.values(moodCounts),
+                        backgroundColor: Object.keys(moodCounts).map(m => moodConfig[m].color),
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#FFFFFF',
+                                padding: 20,
+                                font: { size: 14 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Mood Trends Chart
+        function createMoodTrendsChart() {
+            // Get last 7 days
+            const last7Days = [];
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                last7Days.push(date.toDateString());
+            }
+
+            // Count moods per day
+            const moodsByDay = {};
+            Object.keys(moodConfig).forEach(mood => {
+                moodsByDay[mood] = last7Days.map(() => 0);
+            });
+
+            moodHistory.forEach(m => {
+                const dateStr = new Date(m.timestamp).toDateString();
+                const dayIndex = last7Days.indexOf(dateStr);
+                if (dayIndex !== -1 && moodsByDay[m.mood]) {
+                    moodsByDay[m.mood][dayIndex]++;
+                }
+            });
+
+            const ctx = document.getElementById('moodTrendsChart');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: last7Days.map(d => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
+                    datasets: Object.keys(moodConfig).map(mood => ({
+                        label: moodConfig[mood].emoji + ' ' + moodConfig[mood].label,
+                        data: moodsByDay[mood],
+                        borderColor: moodConfig[mood].color,
+                        backgroundColor: moodConfig[mood].color + '33',
+                        tension: 0.4,
+                        fill: true
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: '#FFFFFF', stepSize: 1 },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#FFFFFF' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#FFFFFF',
+                                padding: 15,
+                                font: { size: 12 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Intensity Chart
+        function createIntensityChart() {
+            const intensityByMood = {};
+            const countByMood = {};
+            
+            Object.keys(moodConfig).forEach(mood => {
+                intensityByMood[mood] = 0;
+                countByMood[mood] = 0;
+            });
+
+            moodHistory.forEach(m => {
+                if (intensityByMood.hasOwnProperty(m.mood)) {
+                    intensityByMood[m.mood] += m.intensity;
+                    countByMood[m.mood]++;
+                }
+            });
+
+            const avgIntensities = Object.keys(moodConfig).map(mood => 
+                countByMood[mood] > 0 ? (intensityByMood[mood] / countByMood[mood]).toFixed(1) : 0
+            );
+
+            const ctx = document.getElementById('intensityChart');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(moodConfig).map(m => moodConfig[m].emoji + ' ' + moodConfig[m].label),
+                    datasets: [{
+                        label: 'Average Intensity',
+                        data: avgIntensities,
+                        backgroundColor: Object.keys(moodConfig).map(m => moodConfig[m].color),
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 5,
+                            ticks: { color: '#FFFFFF', stepSize: 1 },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#FFFFFF' },
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // Time of Day Chart
+        function createTimeOfDayChart() {
+            const timeSlots = ['Morning', 'Afternoon', 'Evening', 'Night'];
+            const moodsByTime = {};
+            
+            Object.keys(moodConfig).forEach(mood => {
+                moodsByTime[mood] = [0, 0, 0, 0];
+            });
+
+            moodHistory.forEach(m => {
+                const hour = new Date(m.timestamp).getHours();
+                let timeIndex;
+                if (hour >= 6 && hour < 12) timeIndex = 0; // Morning
+                else if (hour >= 12 && hour < 17) timeIndex = 1; // Afternoon
+                else if (hour >= 17 && hour < 21) timeIndex = 2; // Evening
+                else timeIndex = 3; // Night
+
+                if (moodsByTime[m.mood]) {
+                    moodsByTime[m.mood][timeIndex]++;
+                }
+            });
+
+            const ctx = document.getElementById('timeOfDayChart');
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: timeSlots,
+                    datasets: Object.keys(moodConfig).map(mood => ({
+                        label: moodConfig[mood].emoji + ' ' + moodConfig[mood].label,
+                        data: moodsByTime[mood],
+                        borderColor: moodConfig[mood].color,
+                        backgroundColor: moodConfig[mood].color + '33',
+                        pointBackgroundColor: moodConfig[mood].color
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            ticks: { color: '#FFFFFF', stepSize: 1 },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            pointLabels: { color: '#FFFFFF', font: { size: 14 } }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#FFFFFF',
+                                padding: 15,
+                                font: { size: 12 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Populate mood history table
+        function populateMoodHistory() {
+            const tbody = document.getElementById('moodHistoryBody');
+            
+            if (moodHistory.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                            No mood history yet. Start tracking to see your patterns!
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Show last 20 moods
+            const recentMoods = moodHistory.slice(-20).reverse();
+            
+            tbody.innerHTML = recentMoods.map(mood => {
+                const date = new Date(mood.timestamp);
+                const config = moodConfig[mood.mood];
+                
+                return `
+                    <tr>
+                        <td>
+                            <span class="mood-cell">
+                                ${config.emoji} ${config.label}
+                            </span>
+                        </td>
+                        <td>${mood.intensity}/5</td>
+                        <td>${date.toLocaleString()}</td>
+                        <td class="notes-cell">${mood.notes || '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Initialize charts and table
+        if (moodHistory.length > 0) {
+            createMoodDistributionChart();
+            createMoodTrendsChart();
+            createIntensityChart();
+            createTimeOfDayChart();
+        } else {
+            // Show empty state for charts
+            document.querySelectorAll('.chart-card canvas').forEach(canvas => {
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.font = '16px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('No data yet. Start tracking your moods!', canvas.width / 2, canvas.height / 2);
+            });
+        }
+
+        populateMoodHistory();
+    </script>
+
+    <style>
+        .insights-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .insights-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .insights-header h1 {
+            font-size: clamp(2rem, 4vw, 3rem);
+            margin-bottom: 0.75rem;
+        }
+
+        .insights-header p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .stat-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--primary), var(--accent-focus));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Fix for emoji + text in stat value */
+        #mostFrequentMood {
+            background: none;
+            -webkit-background-clip: unset;
+            -webkit-text-fill-color: unset;
+            background-clip: unset;
+            color: var(--text-primary);
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            color: var(--text-secondary);
+        }
+
+        .chart-card {
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card h2 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .chart-description {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        .chart-card canvas {
+            max-height: 400px;
+        }
+
+        .history-card {
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .history-card h2 {
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .history-table-container {
+            overflow-x: auto;
+        }
+
+        .mood-history-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .mood-history-table th {
+            text-align: left;
+            padding: 1rem;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .mood-history-table td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+        }
+
+        .mood-history-table tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .mood-cell {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .notes-cell {
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .insights-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .chart-card {
+                padding: 1.5rem;
+            }
+
+            .history-card {
+                padding: 1.5rem;
+            }
+
+            .insights-actions {
+                flex-direction: column;
+            }
+
+            .insights-actions .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</body>
+</html>

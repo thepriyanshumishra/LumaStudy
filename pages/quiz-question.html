@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Question - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <div class="breadcrumb">
+                <a href="quiz-home.html">Quizzes</a> / <span id="quiz-title-breadcrumb">Quiz</span>
+            </div>
+            <div class="quiz-header-info">
+                <h1 id="quiz-title">Quiz</h1>
+                <div class="timer-display">
+                    <span>⏱️</span>
+                    <span id="timer">00:00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+        </div>
+        <p class="progress-text" id="progress-text">Question 1 of 10</p>
+
+        <div class="content-wrapper">
+            <div class="glass-card">
+                <div id="question-container">
+                    <!-- Question will be loaded here -->
+                </div>
+
+                <div class="quiz-navigation">
+                    <button id="prev-btn" class="btn btn-secondary" disabled>← Previous</button>
+                    <button id="next-btn" class="btn btn-primary">Next →</button>
+                    <button id="submit-btn" class="btn btn-primary" style="display: none;">Submit Quiz</button>
+                </div>
+            </div>
+
+            <!-- Question Navigator -->
+            <div class="glass-card question-navigator">
+                <h3>Questions</h3>
+                <div id="question-nav-grid" class="question-nav-grid">
+                    <!-- Question navigation buttons will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        let currentQuizId = null;
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let answers = {}; // Store user answers
+        let startTime = null;
+        let timerInterval = null;
+
+        // Get parameters from URL
+        function getUrlParams() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return {
+                quizId: urlParams.get('quizId'),
+                questionIndex: parseInt(urlParams.get('questionIndex') || '0')
+            };
+        }
+
+        // Initialize quiz
+        function initializeQuiz() {
+            const params = getUrlParams();
+            currentQuizId = params.quizId;
+            currentQuestionIndex = params.questionIndex;
+
+            if (!currentQuizId) {
+                alert('No quiz specified');
+                window.location.href = 'quiz-home.html';
+                return;
+            }
+
+            // Get start time from sessionStorage
+            startTime = parseInt(sessionStorage.getItem('quizStartTime') || Date.now().toString());
+            
+            // Load quiz data
+            const quizzesData = LumaData.getQuizzes();
+            const quiz = quizzesData.quizzes.find(q => q.id === currentQuizId);
+            
+            if (!quiz) {
+                alert('Quiz not found');
+                window.location.href = 'quiz-home.html';
+                return;
+            }
+
+            questions = quizzesData.questions.filter(q => q.quizId === currentQuizId);
+            
+            if (questions.length === 0) {
+                alert('No questions found for this quiz');
+                window.location.href = 'quiz-home.html';
+                return;
+            }
+
+            // Update page title
+            document.getElementById('quiz-title').textContent = quiz.title;
+            document.getElementById('quiz-title-breadcrumb').textContent = quiz.title;
+
+            // Load answers from sessionStorage if they exist
+            const savedAnswers = sessionStorage.getItem(`quiz_answers_${currentQuizId}`);
+            if (savedAnswers) {
+                answers = JSON.parse(savedAnswers);
+            }
+
+            // Start timer
+            startTimer();
+
+            // Render question navigator
+            renderQuestionNavigator();
+
+            // Display current question
+            displayQuestion();
+        }
+
+        // Start timer
+        function startTimer() {
+            updateTimerDisplay();
+            timerInterval = setInterval(updateTimerDisplay, 1000);
+        }
+
+        // Update timer display
+        function updateTimerDisplay() {
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            document.getElementById('timer').textContent = 
+                `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        // Render question navigator
+        function renderQuestionNavigator() {
+            const navGrid = document.getElementById('question-nav-grid');
+            navGrid.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'question-nav-btn';
+                btn.textContent = index + 1;
+                
+                if (index === currentQuestionIndex) {
+                    btn.classList.add('active');
+                }
+                
+                if (answers.hasOwnProperty(index)) {
+                    btn.classList.add('answered');
+                }
+
+                btn.addEventListener('click', () => {
+                    saveCurrentAnswer();
+                    currentQuestionIndex = index;
+                    displayQuestion();
+                    updateUrl();
+                });
+
+                navGrid.appendChild(btn);
+            });
+        }
+
+        // Display current question
+        function displayQuestion() {
+            const question = questions[currentQuestionIndex];
+            
+            // Update progress
+            const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+            document.getElementById('progress-fill').style.width = `${progress}%`;
+            document.getElementById('progress-text').textContent = 
+                `Question ${currentQuestionIndex + 1} of ${questions.length}`;
+
+            // Render question
+            const questionHtml = `
+                <div class="question-content">
+                    <h2>Question ${currentQuestionIndex + 1}</h2>
+                    <p class="question-text">${escapeHtml(question.question)}</p>
+                </div>
+
+                <div class="options-list">
+                    ${question.options.map((option, index) => `
+                        <label class="option-label ${answers[currentQuestionIndex] === index ? 'selected' : ''}">
+                            <input type="radio" 
+                                   name="answer" 
+                                   value="${index}" 
+                                   ${answers[currentQuestionIndex] === index ? 'checked' : ''}>
+                            <span class="option-text">${escapeHtml(option)}</span>
+                        </label>
+                    `).join('')}
+                </div>
+            `;
+
+            document.getElementById('question-container').innerHTML = questionHtml;
+
+            // Add event listeners to options
+            document.querySelectorAll('input[name="answer"]').forEach(input => {
+                input.addEventListener('change', function() {
+                    // Update visual selection
+                    document.querySelectorAll('.option-label').forEach(label => {
+                        label.classList.remove('selected');
+                    });
+                    this.parentElement.classList.add('selected');
+                });
+            });
+
+            // Update navigation buttons
+            document.getElementById('prev-btn').disabled = currentQuestionIndex === 0;
+            
+            if (currentQuestionIndex === questions.length - 1) {
+                document.getElementById('next-btn').style.display = 'none';
+                document.getElementById('submit-btn').style.display = 'inline-block';
+            } else {
+                document.getElementById('next-btn').style.display = 'inline-block';
+                document.getElementById('submit-btn').style.display = 'none';
+            }
+
+            // Update question navigator
+            renderQuestionNavigator();
+        }
+
+        // Save current answer
+        function saveCurrentAnswer() {
+            const selectedOption = document.querySelector('input[name="answer"]:checked');
+            if (selectedOption) {
+                answers[currentQuestionIndex] = parseInt(selectedOption.value);
+                
+                // Save to sessionStorage
+                sessionStorage.setItem(`quiz_answers_${currentQuizId}`, JSON.stringify(answers));
+            }
+        }
+
+        // Update URL without reload
+        function updateUrl() {
+            const newUrl = `quiz-question.html?quizId=${currentQuizId}&questionIndex=${currentQuestionIndex}`;
+            window.history.pushState({}, '', newUrl);
+        }
+
+        // Navigation handlers
+        document.getElementById('prev-btn').addEventListener('click', function() {
+            saveCurrentAnswer();
+            currentQuestionIndex--;
+            displayQuestion();
+            updateUrl();
+        });
+
+        document.getElementById('next-btn').addEventListener('click', function() {
+            saveCurrentAnswer();
+            currentQuestionIndex++;
+            displayQuestion();
+            updateUrl();
+        });
+
+        document.getElementById('submit-btn').addEventListener('click', function() {
+            saveCurrentAnswer();
+            
+            // Check if all questions are answered
+            const unansweredCount = questions.length - Object.keys(answers).length;
+            if (unansweredCount > 0) {
+                if (!confirm(`You have ${unansweredCount} unanswered question(s). Submit anyway?`)) {
+                    return;
+                }
+            }
+
+            submitQuiz();
+        });
+
+        // Submit quiz
+        function submitQuiz() {
+            clearInterval(timerInterval);
+            
+            const timeTaken = Math.floor((Date.now() - startTime) / 1000);
+            
+            // Calculate score
+            let score = 0;
+            const detailedAnswers = [];
+
+            questions.forEach((question, index) => {
+                const userAnswer = answers[index];
+                const isCorrect = userAnswer === question.correctIndex;
+                
+                if (isCorrect) {
+                    score++;
+                }
+
+                detailedAnswers.push({
+                    questionId: question.id,
+                    selectedIndex: userAnswer !== undefined ? userAnswer : -1,
+                    correct: isCorrect
+                });
+            });
+
+            // Save attempt
+            const quizzesData = LumaData.getQuizzes();
+            const attempt = {
+                id: generateUUID(),
+                quizId: currentQuizId,
+                score: score,
+                totalQuestions: questions.length,
+                answers: detailedAnswers,
+                timeTaken: timeTaken,
+                completedAt: Date.now()
+            };
+
+            quizzesData.attempts.push(attempt);
+            LumaData.set('luma_quizzes', quizzesData);
+            
+            // Award XP and check achievements
+            const isPerfect = score === questions.length;
+            awardXP('quiz_completed', { perfect: isPerfect });
+            checkAchievements();
+
+            // Clear session data
+            sessionStorage.removeItem(`quiz_answers_${currentQuizId}`);
+            sessionStorage.removeItem('quizStartTime');
+            sessionStorage.removeItem('currentQuizId');
+
+            // Redirect to results
+            window.location.href = `quiz-results.html?attemptId=${attempt.id}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Warn before leaving
+        window.addEventListener('beforeunload', function(e) {
+            if (Object.keys(answers).length > 0) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeQuiz();
+        });
+    </script>
+
+    <style>
+        .quiz-header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .timer-display {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            opacity: 0.7;
+            margin-bottom: 2rem;
+        }
+
+        .content-wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+            display: grid;
+            gap: 2rem;
+        }
+
+        .question-content {
+            margin-bottom: 2rem;
+        }
+
+        .question-content h2 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            line-height: 1.6;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.25rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .option-label:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .option-label.selected {
+            background: rgba(161, 196, 253, 0.15);
+            border-color: var(--primary);
+        }
+
+        .option-label input[type="radio"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .option-text {
+            flex: 1;
+            font-size: 1.05rem;
+        }
+
+        .quiz-navigation {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            justify-content: space-between;
+        }
+
+        .question-navigator {
+            padding: 1.5rem;
+        }
+
+        .question-navigator h3 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+        }
+
+        .question-nav-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .question-nav-btn {
+            padding: 0.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .question-nav-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .question-nav-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .question-nav-btn.answered {
+            background: rgba(94, 241, 215, 0.2);
+            border-color: var(--accent-focus);
+        }
+
+        .question-nav-btn.answered.active {
+            background: var(--accent-focus);
+        }
+
+        @media (max-width: 768px) {
+            .quiz-header-info {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .timer-display {
+                font-size: 1.2rem;
+            }
+
+            .quiz-navigation {
+                flex-direction: column;
+            }
+        }
+    </style>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Start Study Session - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="page-content">
+        <div class="page-hero">
+            <h1 class="page-title">Start Study Session</h1>
+            <p class="page-subtitle">Configure your focused study time</p>
+        </div>
+
+        <div class="study-start-container">
+            <!-- Mood-Based Recommendation -->
+            <section id="mood-recommendation" class="glass-card mood-recommendation">
+                <div class="recommendation-header">
+                    <div class="mood-icon-large">😊</div>
+                    <div class="mood-info">
+                        <h2 id="mood-title">Ready to Study</h2>
+                        <p id="mood-suggestion">Select your topic and duration to begin</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Study Session Configuration Form -->
+            <section class="glass-card study-config-form">
+                <h2>Session Configuration</h2>
+                
+                <form id="session-form">
+                    <!-- Topic Selection -->
+                    <div class="form-group">
+                        <label for="topic-select">Select Topic</label>
+                        <select id="topic-select" class="form-input" required>
+                            <option value="">Choose a topic...</option>
+                        </select>
+                        <p class="form-help">Don't have topics yet? <a href="syllabus-list.html">Create a syllabus</a></p>
+                    </div>
+
+                    <!-- Session Duration -->
+                    <div class="form-group">
+                        <label for="session-duration">Session Duration (minutes)</label>
+                        <div class="duration-input-group">
+                            <input 
+                                type="number" 
+                                id="session-duration" 
+                                class="form-input" 
+                                min="5" 
+                                max="120" 
+                                value="25" 
+                                required
+                            >
+                            <div class="duration-presets">
+                                <button type="button" class="preset-btn" data-duration="15">15 min</button>
+                                <button type="button" class="preset-btn" data-duration="25">25 min</button>
+                                <button type="button" class="preset-btn" data-duration="45">45 min</button>
+                                <button type="button" class="preset-btn" data-duration="60">60 min</button>
+                            </div>
+                        </div>
+                        <p class="form-help" id="recommended-duration"></p>
+                    </div>
+
+                    <!-- Break Duration -->
+                    <div class="form-group">
+                        <label for="break-duration">Break Duration (minutes)</label>
+                        <div class="duration-input-group">
+                            <input 
+                                type="number" 
+                                id="break-duration" 
+                                class="form-input" 
+                                min="1" 
+                                max="30" 
+                                value="5" 
+                                required
+                            >
+                            <div class="duration-presets">
+                                <button type="button" class="preset-btn-break" data-duration="3">3 min</button>
+                                <button type="button" class="preset-btn-break" data-duration="5">5 min</button>
+                                <button type="button" class="preset-btn-break" data-duration="10">10 min</button>
+                            </div>
+                        </div>
+                        <p class="form-help" id="recommended-break"></p>
+                    </div>
+
+                    <!-- Session Notes (Optional) -->
+                    <div class="form-group">
+                        <label for="session-notes">Session Notes (Optional)</label>
+                        <textarea 
+                            id="session-notes" 
+                            class="form-input form-textarea" 
+                            placeholder="What do you want to focus on in this session?"
+                            rows="3"
+                        ></textarea>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn btn-primary btn-full">
+                        Start Session ⏱️
+                    </button>
+                </form>
+            </section>
+
+            <!-- Mood Tips -->
+            <section class="glass-card mood-tips" id="mood-tips">
+                <h3>Tips for Your Current Mood</h3>
+                <ul id="tips-list" class="tips-list">
+                    <li>Stay hydrated during your study session</li>
+                    <li>Take breaks to stretch and move around</li>
+                    <li>Minimize distractions in your environment</li>
+                </ul>
+            </section>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        // Load mood adaptation and apply recommendations
+        function loadMoodRecommendations() {
+            const adaptation = getMoodAdaptation();
+            
+            // Update mood display
+            const moodIcon = document.querySelector('.mood-icon-large');
+            const moodTitle = document.getElementById('mood-title');
+            const moodSuggestion = document.getElementById('mood-suggestion');
+            
+            moodIcon.textContent = getMoodEmoji(adaptation.mood);
+            moodTitle.textContent = `${getMoodLabel(adaptation.mood)} Mode`;
+            moodSuggestion.textContent = adaptation.suggestion;
+            
+            // Set recommended durations
+            const sessionDurationInput = document.getElementById('session-duration');
+            const breakDurationInput = document.getElementById('break-duration');
+            
+            const recommendedSessionMinutes = Math.floor(adaptation.sessionDuration / 60);
+            const recommendedBreakMinutes = Math.floor(adaptation.breakDuration / 60);
+            
+            sessionDurationInput.value = recommendedSessionMinutes;
+            breakDurationInput.value = recommendedBreakMinutes;
+            
+            // Update recommendation text
+            document.getElementById('recommended-duration').textContent = 
+                `Recommended: ${recommendedSessionMinutes} minutes based on your ${adaptation.mood} mood`;
+            document.getElementById('recommended-break').textContent = 
+                `Recommended: ${recommendedBreakMinutes} minutes based on your ${adaptation.mood} mood`;
+            
+            // Update tips
+            if (adaptation.tips && adaptation.tips.length > 0) {
+                const tipsList = document.getElementById('tips-list');
+                tipsList.innerHTML = adaptation.tips.map(tip => `<li>${tip}</li>`).join('');
+            }
+            
+            // Apply mood theme colors
+            const root = document.documentElement;
+            if (adaptation.themeColors) {
+                root.style.setProperty('--accent-active', adaptation.themeColors.primary);
+            }
+        }
+
+        // Load topics from localStorage
+        function loadTopics() {
+            const topicsData = LumaData.getTopics();
+            const unitsData = LumaData.getUnits();
+            const syllabiData = LumaData.getSyllabi();
+            const topicSelect = document.getElementById('topic-select');
+            
+            if (topicsData.topics.length === 0) {
+                topicSelect.innerHTML = '<option value="">No topics available - Create a syllabus first</option>';
+                topicSelect.disabled = true;
+                return;
+            }
+            
+            // Build topic options with syllabus and unit context
+            let optionsHTML = '<option value="">Choose a topic...</option>';
+            
+            topicsData.topics.forEach(topic => {
+                const unit = unitsData.units.find(u => u.id === topic.unitId);
+                if (unit) {
+                    const syllabus = syllabiData.syllabi.find(s => s.unitIds && s.unitIds.includes(unit.id));
+                    const contextLabel = syllabus ? `${syllabus.title} > ${unit.title}` : unit.title;
+                    optionsHTML += `<option value="${topic.id}">${topic.title} (${contextLabel})</option>`;
+                }
+            });
+            
+            topicSelect.innerHTML = optionsHTML;
+        }
+
+        // Handle duration preset buttons
+        function setupDurationPresets() {
+            // Session duration presets
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const duration = this.getAttribute('data-duration');
+                    document.getElementById('session-duration').value = duration;
+                    
+                    // Highlight active preset
+                    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+            
+            // Break duration presets
+            document.querySelectorAll('.preset-btn-break').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const duration = this.getAttribute('data-duration');
+                    document.getElementById('break-duration').value = duration;
+                    
+                    // Highlight active preset
+                    document.querySelectorAll('.preset-btn-break').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+        }
+
+        // Handle form submission
+        function setupFormSubmission() {
+            const form = document.getElementById('session-form');
+            
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const topicId = document.getElementById('topic-select').value;
+                const sessionDuration = parseInt(document.getElementById('session-duration').value);
+                const breakDuration = parseInt(document.getElementById('break-duration').value);
+                const notes = document.getElementById('session-notes').value;
+                
+                if (!topicId) {
+                    alert('Please select a topic');
+                    return;
+                }
+                
+                // Get current mood
+                const moodsData = LumaData.getMoods();
+                let currentMood = 'energized'; // default
+                
+                if (moodsData.currentMood && moodsData.history.length > 0) {
+                    const moodEntry = moodsData.history.find(m => m.id === moodsData.currentMood);
+                    if (moodEntry) {
+                        currentMood = moodEntry.mood;
+                    }
+                }
+                
+                // Create session object
+                const session = {
+                    id: generateUUID(),
+                    topicId: topicId,
+                    mood: currentMood,
+                    sessionDuration: sessionDuration * 60, // convert to seconds
+                    breakDuration: breakDuration * 60, // convert to seconds
+                    notes: notes,
+                    startTime: Date.now(),
+                    endTime: null,
+                    duration: 0,
+                    breaks: 0,
+                    completed: false,
+                    paused: false,
+                    remainingTime: sessionDuration * 60
+                };
+                
+                // Save to sessionStorage for timer page
+                sessionStorage.setItem('currentSession', JSON.stringify(session));
+                
+                // Redirect to timer page
+                window.location.href = 'timer.html';
+            });
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadMoodRecommendations();
+            loadTopics();
+            setupDurationPresets();
+            setupFormSubmission();
+        });
+    </script>
+</body>
+</html>

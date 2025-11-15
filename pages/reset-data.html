@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reset Data - LumaStudy</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div id="header-container"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Reset All Data</h1>
+      <p>Clear all your LumaStudy data and start fresh</p>
+    </div>
+
+    <div class="glass-card danger-card" style="margin-bottom: 2rem;">
+      <div class="danger-warning">
+        <h2>⚠️ Danger Zone</h2>
+        <p class="warning-text">This action is <strong>irreversible</strong>. All your data will be permanently deleted from this browser.</p>
+      </div>
+
+      <div class="current-data">
+        <h3>Current Data Summary</h3>
+        <div id="data-summary" class="data-summary">
+          <div class="loading-state">
+            <div class="loading-spinner-large"></div>
+            <p>Loading data summary...</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="reset-actions">
+        <button id="backup-first-btn" class="btn btn-secondary">
+          <span class="btn-icon">📥</span>
+          Backup Data First
+        </button>
+        <button id="reset-btn" class="btn btn-danger">
+          <span class="btn-icon">🗑️</span>
+          Reset All Data
+        </button>
+      </div>
+    </div>
+
+    <div class="glass-card" style="margin-bottom: 2rem;">
+      <div class="reset-info">
+        <h2>What will be deleted?</h2>
+        <ul class="delete-list">
+          <li>User profile and settings</li>
+          <li>All mood history</li>
+          <li>All syllabi, units, and topics</li>
+          <li>All flashcards and progress</li>
+          <li>All quizzes and attempts</li>
+          <li>All study sessions</li>
+          <li>Theme preferences</li>
+          <li>Custom ambient sounds</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <h2>💡 Before You Reset</h2>
+      <ul class="tips-list">
+        <li><strong>Backup your data first!</strong> Use the Backup Data page to export your data</li>
+        <li>This action cannot be undone</li>
+        <li>You will need to set up your profile and preferences again</li>
+        <li>All study progress and history will be lost</li>
+        <li>Consider exporting your data even if you plan to start fresh</li>
+        <li>You can always import your data back later if you change your mind</li>
+      </ul>
+    </div>
+  </main>
+
+  <div id="footer-container"></div>
+
+  <script src="../script.js"></script>
+  <script>
+    // Load components
+    loadComponent('header', 'header-container');
+    loadComponent('footer', 'footer-container');
+
+    const resetBtn = document.getElementById('reset-btn');
+    const backupFirstBtn = document.getElementById('backup-first-btn');
+
+    // Display data summary
+    function displayDataSummary() {
+      const summary = {
+        user: LumaData.get('luma_user') ? 1 : 0,
+        moods: (LumaData.get('luma_moods')?.history || []).length,
+        syllabi: (LumaData.get('luma_syllabus')?.syllabi || []).length,
+        units: (LumaData.get('luma_units')?.units || []).length,
+        topics: (LumaData.get('luma_topics')?.topics || []).length,
+        flashcards: (LumaData.get('luma_flashcards')?.cards || []).length,
+        quizzes: (LumaData.get('luma_quizzes')?.quizzes || []).length,
+        sessions: (LumaData.get('luma_sessions')?.sessions || []).length
+      };
+
+      const totalItems = summary.user + summary.moods + summary.syllabi + 
+                        summary.units + summary.topics + summary.flashcards + 
+                        summary.quizzes + summary.sessions;
+
+      const summaryHTML = `
+        <div class="summary-grid">
+          <div class="summary-item highlight">
+            <span class="summary-label">Total Items:</span>
+            <span class="summary-value">${totalItems}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">User Profile:</span>
+            <span class="summary-value">${summary.user ? 'Yes' : 'No'}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Mood Entries:</span>
+            <span class="summary-value">${summary.moods}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Syllabi:</span>
+            <span class="summary-value">${summary.syllabi}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Units:</span>
+            <span class="summary-value">${summary.units}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Topics:</span>
+            <span class="summary-value">${summary.topics}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Flashcards:</span>
+            <span class="summary-value">${summary.flashcards}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Quizzes:</span>
+            <span class="summary-value">${summary.quizzes}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Study Sessions:</span>
+            <span class="summary-value">${summary.sessions}</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('data-summary').innerHTML = summaryHTML;
+    }
+
+    // Reset data function
+    function resetData() {
+      try {
+        // Clear all localStorage keys
+        const keys = [
+          'luma_user',
+          'luma_moods',
+          'luma_syllabus',
+          'luma_units',
+          'luma_topics',
+          'luma_flashcards',
+          'luma_quizzes',
+          'luma_sessions',
+          'luma_settings',
+          'luma_themes'
+        ];
+        
+        keys.forEach(key => {
+          localStorage.removeItem(key);
+        });
+        
+        return true;
+      } catch (error) {
+        console.error('Reset error:', error);
+        return false;
+      }
+    }
+
+    // Backup first button
+    backupFirstBtn.addEventListener('click', () => {
+      window.location.href = '/pages/backup.html';
+    });
+
+    // Reset button - show confirmation dialog
+    resetBtn.addEventListener('click', () => {
+      showConfirmDialog(
+        'Confirm Data Reset',
+        'Are you absolutely sure you want to delete all your data? This action cannot be undone!',
+        () => {
+          // First confirmation passed, show second confirmation with text input
+          showModal(
+            'Final Confirmation',
+            'Type DELETE in the box below to confirm you want to permanently delete all your data.',
+            [
+              {
+                text: 'Cancel',
+                action: () => {}
+              }
+            ],
+            'warning'
+          );
+          
+          // Add custom input to modal
+          setTimeout(() => {
+            const modalBody = document.querySelector('.modal-body');
+            const inputHTML = `
+              <div class="confirmation-input" style="margin-top: 1.5rem;">
+                <label for="confirm-text">Type <strong>DELETE</strong> to confirm:</label>
+                <input type="text" id="confirm-text" placeholder="DELETE" autocomplete="off" style="width: 100%; padding: 0.875rem; border-radius: 12px; border: 2px solid rgba(255, 138, 138, 0.3); background: rgba(255, 255, 255, 0.05); color: var(--text-primary); font-size: 1rem; font-family: monospace; text-align: center; font-weight: 600; margin-top: 0.5rem;">
+              </div>
+            `;
+            modalBody.innerHTML += inputHTML;
+            
+            const confirmInput = document.getElementById('confirm-text');
+            const modalFooter = document.querySelector('.modal-footer');
+            
+            // Add confirm button
+            const confirmBtn = document.createElement('button');
+            confirmBtn.className = 'btn btn-danger modal-btn';
+            confirmBtn.textContent = 'Confirm Reset';
+            confirmBtn.disabled = true;
+            modalFooter.insertBefore(confirmBtn, modalFooter.firstChild);
+            
+            // Enable button when user types DELETE
+            confirmInput.addEventListener('input', (e) => {
+              confirmBtn.disabled = e.target.value !== 'DELETE';
+            });
+            
+            // Handle confirm
+            confirmBtn.addEventListener('click', () => {
+              closeModal();
+              
+              const btn = resetBtn;
+              const originalHTML = btn.innerHTML;
+              
+              btn.innerHTML = '<span class="btn-icon">⏳</span> Resetting...';
+              btn.disabled = true;
+              backupFirstBtn.disabled = true;
+              
+              setTimeout(() => {
+                const success = resetData();
+                
+                if (success) {
+                  btn.innerHTML = '<span class="btn-icon">✓</span> Reset Complete!';
+                  
+                  showSuccessModal(
+                    'Data Reset Complete',
+                    'All your data has been deleted. Redirecting to home page...'
+                  );
+                  
+                  setTimeout(() => {
+                    window.location.href = '/index.html';
+                  }, 2000);
+                } else {
+                  btn.innerHTML = originalHTML;
+                  btn.disabled = false;
+                  backupFirstBtn.disabled = false;
+                  
+                  showErrorModal(
+                    'Reset Failed',
+                    'Failed to reset data. Please try again.'
+                  );
+                }
+              }, 500);
+            });
+            
+            confirmInput.focus();
+          }, 100);
+        },
+        () => {
+          // User cancelled
+          console.log('Reset cancelled');
+        }
+      );
+    });
+
+    // Initialize
+    displayDataSummary();
+  </script>
+</body>
+</html>

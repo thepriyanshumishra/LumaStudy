@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Break Time - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="break-container">
+        <!-- Break Display -->
+        <section class="glass-card break-display-card break-animation">
+            <div class="break-icon-animated">☕</div>
+            <h1 class="break-title">Time for a Break!</h1>
+            
+            <!-- Circular Progress for Break -->
+            <div class="break-circle-container">
+                <svg class="break-circle" viewBox="0 0 150 150">
+                    <circle class="break-circle-bg" cx="75" cy="75" r="70"></circle>
+                    <circle class="break-circle-progress" id="break-circle-progress" cx="75" cy="75" r="70"></circle>
+                </svg>
+                <div class="break-countdown" id="break-countdown">5:00</div>
+            </div>
+            
+            <p class="break-message" id="break-message">Relax and recharge. You've earned it!</p>
+            
+            <!-- Break Controls -->
+            <div class="break-controls">
+                <button id="skip-break-btn" class="btn btn-secondary">Skip Break</button>
+                <button id="end-break-btn" class="btn btn-primary" style="display: none;">Continue Studying</button>
+            </div>
+        </section>
+
+        <!-- Break Suggestions -->
+        <section class="glass-card break-suggestions">
+            <h3>Suggested Break Activities</h3>
+            <div class="suggestions-grid">
+                <div class="suggestion-card">
+                    <div class="suggestion-icon">🚶</div>
+                    <h4>Take a Walk</h4>
+                    <p>Get some fresh air and move your body</p>
+                </div>
+                <div class="suggestion-card">
+                    <div class="suggestion-icon">💧</div>
+                    <h4>Hydrate</h4>
+                    <p>Drink water to stay refreshed</p>
+                </div>
+                <div class="suggestion-card">
+                    <div class="suggestion-icon">🧘</div>
+                    <h4>Stretch</h4>
+                    <p>Release tension with simple stretches</p>
+                </div>
+                <div class="suggestion-card">
+                    <div class="suggestion-icon">👀</div>
+                    <h4>Rest Eyes</h4>
+                    <p>Look away from screens for a bit</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        let breakTimer = null;
+        let breakDuration = 300; // 5 minutes default
+        let remainingTime = breakDuration;
+        let timerInterval = null;
+        let sessionData = null;
+        const circleCircumference = 2 * Math.PI * 70; // radius = 70
+
+        // Load session data
+        function loadSessionData() {
+            const sessionJSON = sessionStorage.getItem('currentSession');
+            if (sessionJSON) {
+                sessionData = JSON.parse(sessionJSON);
+                breakDuration = sessionData.breakDuration || 300;
+                remainingTime = breakDuration;
+                
+                // Increment breaks counter
+                sessionData.breaks = (sessionData.breaks || 0) + 1;
+                sessionStorage.setItem('currentSession', JSON.stringify(sessionData));
+                
+                // Update break message based on mood
+                updateBreakMessage();
+            }
+        }
+
+        // Update break message based on mood
+        function updateBreakMessage() {
+            const messageEl = document.getElementById('break-message');
+            const messages = {
+                sleepy: 'Take a longer break. Maybe splash some water on your face! 💧',
+                stressed: 'Deep breaths. You\'re doing great! Take your time. 🧘',
+                energized: 'Quick break! Stay active and keep that energy up! ⚡',
+                distracted: 'Step away from distractions. Clear your mind. 🌟'
+            };
+            
+            if (sessionData && sessionData.mood && messages[sessionData.mood]) {
+                messageEl.textContent = messages[sessionData.mood];
+            }
+        }
+
+        // Update countdown display with circular progress
+        function updateCountdown() {
+            const minutes = Math.floor(remainingTime / 60);
+            const seconds = remainingTime % 60;
+            const display = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            document.getElementById('break-countdown').textContent = display;
+            
+            // Update circular progress
+            const progress = ((breakDuration - remainingTime) / breakDuration);
+            const progressCircle = document.getElementById('break-circle-progress');
+            if (progressCircle) {
+                const offset = circleCircumference * (1 - progress);
+                progressCircle.style.strokeDashoffset = offset;
+            }
+            
+            if (remainingTime <= 0) {
+                completeBreak();
+            } else {
+                remainingTime--;
+            }
+        }
+
+        // Start break timer
+        function startBreakTimer() {
+            // Initialize circular progress
+            const progressCircle = document.getElementById('break-circle-progress');
+            if (progressCircle) {
+                progressCircle.style.strokeDasharray = circleCircumference;
+                progressCircle.style.strokeDashoffset = circleCircumference;
+            }
+            
+            updateCountdown();
+            timerInterval = setInterval(updateCountdown, 1000);
+            
+            announceToScreenReader('Break started');
+        }
+
+        // Complete break and return to timer
+        function completeBreak() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            
+            // Play completion sound
+            playBreakCompleteSound();
+            
+            // Show completion animation
+            const breakCard = document.querySelector('.break-display-card');
+            if (breakCard) {
+                breakCard.classList.add('break-complete-animation');
+            }
+            
+            // Show completion message
+            document.getElementById('break-countdown').textContent = '0:00';
+            document.getElementById('break-message').textContent = 'Break complete! Ready to continue? 🎯';
+            document.getElementById('skip-break-btn').style.display = 'none';
+            document.getElementById('end-break-btn').style.display = 'inline-block';
+            
+            announceToScreenReader('Break completed! Ready to continue studying');
+        }
+        
+        // Play break complete sound
+        function playBreakCompleteSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 600;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            } catch (e) {
+                console.log('Audio not available:', e);
+            }
+        }
+
+        // Return to study session
+        function returnToStudy() {
+            // Check if there's more time in the session
+            if (sessionData && sessionData.remainingTime > 0) {
+                // Reset timer for next session
+                sessionData.remainingTime = sessionData.sessionDuration;
+                sessionStorage.setItem('currentSession', JSON.stringify(sessionData));
+                window.location.href = 'timer.html';
+            } else {
+                // Session is complete, save and redirect
+                completeSession();
+            }
+        }
+
+        // Complete entire study session
+        function completeSession() {
+            if (sessionData) {
+                sessionData.endTime = Date.now();
+                sessionData.completed = true;
+                
+                // Save to localStorage
+                const sessionsData = LumaData.getSessions();
+                sessionsData.sessions.push(sessionData);
+                LumaData.set('luma_sessions', sessionsData);
+                
+                // Clear session storage
+                sessionStorage.removeItem('currentSession');
+                
+                alert('Study session completed! Great work! 🎉');
+                window.location.href = 'dashboard.html';
+            }
+        }
+
+        // Setup button handlers
+        function setupControls() {
+            document.getElementById('skip-break-btn').addEventListener('click', function() {
+                if (confirm('Skip your break? Taking breaks helps you stay focused!')) {
+                    if (timerInterval) {
+                        clearInterval(timerInterval);
+                    }
+                    returnToStudy();
+                }
+            });
+            
+            document.getElementById('end-break-btn').addEventListener('click', function() {
+                returnToStudy();
+            });
+        }
+
+        // Initialize break page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSessionData();
+            startBreakTimer();
+            setupControls();
+        });
+    </script>
+</body>
+</html>

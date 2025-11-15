@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session Logs - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+    
+    <main class="page-content">
+        <div class="page-hero">
+            <h1 class="page-title">📋 Session Logs</h1>
+            <p class="page-subtitle">Complete history of all your study sessions</p>
+        </div>
+
+        <div class="glass-card session-logs-container">
+            <div class="logs-header">
+                <h2>All Sessions</h2>
+                <div class="logs-filters">
+                    <select id="moodFilter" class="filter-select">
+                        <option value="all">All Moods</option>
+                        <option value="sleepy">😴 Sleepy</option>
+                        <option value="stressed">😰 Stressed</option>
+                        <option value="energized">⚡ Energized</option>
+                        <option value="distracted">🤔 Distracted</option>
+                    </select>
+                    <select id="sortOrder" class="filter-select">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                        <option value="longest">Longest Duration</option>
+                        <option value="shortest">Shortest Duration</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="sessionsList" class="sessions-list">
+                <p class="empty-state">No study sessions yet. Start studying to build your history!</p>
+            </div>
+        </div>
+
+        <div class="back-link">
+            <a href="analytics.html" class="btn btn-secondary">← Back to Analytics</a>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+    
+    <script src="../script.js"></script>
+    <script>
+        let allSessions = [];
+        
+        function loadSessions() {
+            const sessionsData = LumaData.getSessions();
+            allSessions = sessionsData.sessions || [];
+            
+            if (allSessions.length === 0) {
+                return;
+            }
+            
+            displaySessions();
+        }
+        
+        function displaySessions() {
+            const container = document.getElementById('sessionsList');
+            const moodFilter = document.getElementById('moodFilter').value;
+            const sortOrder = document.getElementById('sortOrder').value;
+            
+            // Filter sessions
+            let filteredSessions = allSessions;
+            if (moodFilter !== 'all') {
+                filteredSessions = allSessions.filter(s => s.mood === moodFilter);
+            }
+            
+            // Sort sessions
+            filteredSessions = [...filteredSessions].sort((a, b) => {
+                switch (sortOrder) {
+                    case 'newest':
+                        return b.startTime - a.startTime;
+                    case 'oldest':
+                        return a.startTime - b.startTime;
+                    case 'longest':
+                        return b.duration - a.duration;
+                    case 'shortest':
+                        return a.duration - b.duration;
+                    default:
+                        return b.startTime - a.startTime;
+                }
+            });
+            
+            if (filteredSessions.length === 0) {
+                container.innerHTML = '<p class="empty-state">No sessions match your filters.</p>';
+                return;
+            }
+            
+            const topicsData = LumaData.getTopics();
+            const unitsData = LumaData.getUnits();
+            const syllabiData = LumaData.getSyllabi();
+            
+            container.innerHTML = filteredSessions.map(session => {
+                const date = new Date(session.startTime);
+                const dateStr = date.toLocaleDateString('en-US', { 
+                    weekday: 'short', 
+                    year: 'numeric', 
+                    month: 'short', 
+                    day: 'numeric' 
+                });
+                const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const duration = formatDuration(session.duration);
+                
+                // Find topic, unit, and syllabus names
+                let topicName = 'General Study';
+                let unitName = '';
+                let syllabusName = '';
+                
+                if (session.topicId && topicsData.topics) {
+                    const topic = topicsData.topics.find(t => t.id === session.topicId);
+                    if (topic) {
+                        topicName = topic.title;
+                        
+                        // Find unit
+                        if (topic.unitId && unitsData.units) {
+                            const unit = unitsData.units.find(u => u.id === topic.unitId);
+                            if (unit) {
+                                unitName = unit.title;
+                                
+                                // Find syllabus
+                                if (unit.syllabusId && syllabiData.syllabi) {
+                                    const syllabus = syllabiData.syllabi.find(s => s.id === unit.syllabusId);
+                                    if (syllabus) syllabusName = syllabus.title;
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                const moodEmoji = getMoodEmoji(session.mood);
+                const moodLabel = getMoodLabel(session.mood);
+                
+                const breadcrumb = [syllabusName, unitName].filter(Boolean).join(' > ');
+                
+                return `
+                    <div class="session-log-item glass-card-hover">
+                        <div class="session-log-header">
+                            <div class="session-log-mood">
+                                <span class="mood-emoji-large">${moodEmoji}</span>
+                                <span class="mood-label-small">${moodLabel}</span>
+                            </div>
+                            <div class="session-log-duration">${duration}</div>
+                        </div>
+                        <div class="session-log-content">
+                            <h3 class="session-log-topic">${topicName}</h3>
+                            ${breadcrumb ? `<p class="session-log-breadcrumb">${breadcrumb}</p>` : ''}
+                            <div class="session-log-meta">
+                                <span>📅 ${dateStr}</span>
+                                <span>🕐 ${timeStr}</span>
+                                ${session.breaks ? `<span>☕ ${session.breaks} breaks</span>` : ''}
+                                ${session.completed ? '<span class="completed-badge">✓ Completed</span>' : '<span class="incomplete-badge">⚠ Incomplete</span>'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // Event listeners for filters
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSessions();
+            
+            document.getElementById('moodFilter').addEventListener('change', displaySessions);
+            document.getElementById('sortOrder').addEventListener('change', displaySessions);
+        });
+    </script>
+</body>
+</html>

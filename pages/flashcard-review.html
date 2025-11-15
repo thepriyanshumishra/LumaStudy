@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review Flashcards - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+    <style>
+        .flashcard-container {
+            max-width: 700px;
+            margin: 2rem auto;
+            perspective: 1000px;
+        }
+
+        .flashcard {
+            position: relative;
+            width: 100%;
+            min-height: 400px;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .flashcard-face {
+            position: absolute;
+            width: 100%;
+            min-height: 400px;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            text-align: center;
+            font-size: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .flashcard-front {
+            background: rgba(161, 196, 253, 0.15);
+        }
+
+        .flashcard-back {
+            background: rgba(94, 241, 215, 0.15);
+            transform: rotateY(180deg);
+        }
+
+        .review-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .review-buttons button {
+            flex: 1;
+            min-width: 120px;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .btn-again {
+            background: var(--accent-stress);
+        }
+
+        .btn-hard {
+            background: var(--accent-energetic);
+        }
+
+        .btn-good {
+            background: var(--accent-calm);
+        }
+
+        .btn-easy {
+            background: var(--accent-focus);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.3s ease;
+        }
+
+        .flip-hint {
+            text-align: center;
+            margin-top: 1rem;
+            opacity: 0.7;
+            font-size: 0.9rem;
+        }
+
+        .review-complete {
+            text-align: center;
+            padding: 3rem;
+        }
+    </style>
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <div class="breadcrumb">
+                <a href="flashcards-home.html">Flashcards</a> / <span id="deck-title">Review</span>
+            </div>
+            <h1>📚 Review Session</h1>
+            <div class="progress-info">
+                <span id="progress-text">Card 0 of 0</span>
+            </div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+        </div>
+
+        <div id="review-container">
+            <!-- Flashcard will be displayed here -->
+        </div>
+
+        <div id="complete-state" class="review-complete" style="display: none;">
+            <div class="glass-card">
+                <h2>🎉 Review Complete!</h2>
+                <p>Great job! You've reviewed all due cards in this deck.</p>
+                <div class="review-summary" id="review-summary">
+                    <!-- Summary will be displayed here -->
+                </div>
+                <div class="form-actions">
+                    <a href="flashcards-home.html" class="btn btn-primary">Back to Decks</a>
+                    <button id="review-again-btn" class="btn btn-secondary">Review Again</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="no-cards-state" class="empty-state" style="display: none;">
+            <div class="glass-card text-center">
+                <h2>No Cards Due for Review</h2>
+                <p>All cards in this deck are up to date. Come back later!</p>
+                <a href="flashcards-home.html" class="btn btn-primary">Back to Decks</a>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        let currentDeckId = null;
+        let reviewQueue = [];
+        let currentCardIndex = 0;
+        let isFlipped = false;
+        let reviewStats = {
+            again: 0,
+            hard: 0,
+            good: 0,
+            easy: 0
+        };
+
+        // Get deck ID from URL
+        function getDeckIdFromUrl() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('deckId');
+        }
+
+        // Initialize review session
+        function initializeReview() {
+            currentDeckId = getDeckIdFromUrl();
+            
+            if (!currentDeckId) {
+                alert('No deck specified');
+                window.location.href = 'flashcards-home.html';
+                return;
+            }
+
+            const flashcardsData = LumaData.getFlashcards();
+            const deck = flashcardsData.decks.find(d => d.id === currentDeckId);
+            
+            if (!deck) {
+                alert('Deck not found');
+                window.location.href = 'flashcards-home.html';
+                return;
+            }
+
+            document.getElementById('deck-title').textContent = deck.title;
+
+            // Get all cards for this deck that are due for review
+            reviewQueue = flashcardsData.cards.filter(card => 
+                card.deckId === currentDeckId && 
+                (!card.nextReview || card.nextReview <= Date.now())
+            );
+
+            if (reviewQueue.length === 0) {
+                document.getElementById('no-cards-state').style.display = 'block';
+                return;
+            }
+
+            // Shuffle the review queue
+            reviewQueue = shuffleArray(reviewQueue);
+            
+            currentCardIndex = 0;
+            displayCurrentCard();
+        }
+
+        // Shuffle array
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        // Display current card
+        function displayCurrentCard() {
+            if (currentCardIndex >= reviewQueue.length) {
+                showCompletionScreen();
+                return;
+            }
+
+            const card = reviewQueue[currentCardIndex];
+            isFlipped = false;
+
+            // Update progress
+            const progress = ((currentCardIndex) / reviewQueue.length) * 100;
+            document.getElementById('progress-fill').style.width = `${progress}%`;
+            document.getElementById('progress-text').textContent = 
+                `Card ${currentCardIndex + 1} of ${reviewQueue.length}`;
+
+            // Render flashcard
+            const reviewContainer = document.getElementById('review-container');
+            reviewContainer.innerHTML = `
+                <div class="flashcard-container">
+                    <div class="flashcard glass-card" id="flashcard" onclick="flipCard()">
+                        <div class="flashcard-face flashcard-front glass-card">
+                            <p>${escapeHtml(card.front)}</p>
+                        </div>
+                        <div class="flashcard-face flashcard-back glass-card">
+                            <p>${escapeHtml(card.back)}</p>
+                        </div>
+                    </div>
+                    <p class="flip-hint">Click card to flip</p>
+                </div>
+                <div class="review-buttons" id="review-buttons" style="display: none;">
+                    <button class="btn btn-again" onclick="rateCard(0)">
+                        Again<br><small>< 1 day</small>
+                    </button>
+                    <button class="btn btn-hard" onclick="rateCard(1)">
+                        Hard<br><small>< 3 days</small>
+                    </button>
+                    <button class="btn btn-good" onclick="rateCard(2)">
+                        Good<br><small>Normal</small>
+                    </button>
+                    <button class="btn btn-easy" onclick="rateCard(3)">
+                        Easy<br><small>Extended</small>
+                    </button>
+                </div>
+            `;
+        }
+
+        // Flip card
+        window.flipCard = function() {
+            const flashcard = document.getElementById('flashcard');
+            const reviewButtons = document.getElementById('review-buttons');
+            
+            if (!isFlipped) {
+                flashcard.classList.add('flipped');
+                reviewButtons.style.display = 'flex';
+                isFlipped = true;
+            }
+        };
+
+        // Rate card and apply SM-2 algorithm
+        window.rateCard = function(quality) {
+            // quality: 0=Again, 1=Hard, 2=Good, 3=Easy
+            const card = reviewQueue[currentCardIndex];
+            
+            // Update stats
+            const ratings = ['again', 'hard', 'good', 'easy'];
+            reviewStats[ratings[quality]]++;
+
+            // Apply SM-2 spaced repetition algorithm
+            updateCardWithSM2(card, quality);
+
+            // Track review history
+            if (!card.reviewHistory) {
+                card.reviewHistory = [];
+            }
+            card.reviewHistory.push({
+                timestamp: Date.now(),
+                quality: quality,
+                easeFactor: card.easeFactor,
+                interval: card.interval,
+                repetitions: card.repetitions
+            });
+
+            // Keep only last 50 reviews to save space
+            if (card.reviewHistory.length > 50) {
+                card.reviewHistory = card.reviewHistory.slice(-50);
+            }
+
+            // Save updated card
+            const flashcardsData = LumaData.getFlashcards();
+            const cardIndex = flashcardsData.cards.findIndex(c => c.id === card.id);
+            if (cardIndex !== -1) {
+                flashcardsData.cards[cardIndex] = card;
+                LumaData.set('luma_flashcards', flashcardsData);
+                
+                // Award XP for reviewing flashcard
+                awardXP('flashcard_reviewed');
+                checkAchievements();
+            }
+
+            // Move to next card
+            currentCardIndex++;
+            displayCurrentCard();
+        };
+
+        /**
+         * SM-2 Spaced Repetition Algorithm
+         * Updates card scheduling based on user response quality
+         * @param {Object} card - The flashcard object
+         * @param {number} quality - Response quality (0-3)
+         */
+        function updateCardWithSM2(card, quality) {
+            // If quality < 2 (Again or Hard), reset repetitions
+            if (quality < 2) {
+                card.repetitions = 0;
+                card.interval = 1;
+            } else {
+                // Calculate new interval based on repetitions
+                if (card.repetitions === 0) {
+                    card.interval = 1;
+                } else if (card.repetitions === 1) {
+                    card.interval = 6;
+                } else {
+                    card.interval = Math.round(card.interval * card.easeFactor);
+                }
+                card.repetitions++;
+            }
+
+            // Update ease factor
+            // EF' = EF + (0.1 - (3 - q) * (0.08 + (3 - q) * 0.02))
+            card.easeFactor = card.easeFactor + (0.1 - (3 - quality) * (0.08 + (3 - quality) * 0.02));
+            
+            // Ensure ease factor doesn't go below 1.3
+            card.easeFactor = Math.max(1.3, card.easeFactor);
+
+            // Calculate next review date
+            card.nextReview = Date.now() + (card.interval * 86400000); // days to milliseconds
+
+            return card;
+        }
+
+        // Show completion screen
+        function showCompletionScreen() {
+            document.getElementById('review-container').style.display = 'none';
+            document.getElementById('complete-state').style.display = 'block';
+
+            // Display summary
+            const summaryHtml = `
+                <div class="stats-grid">
+                    <div class="stat-card glass-card">
+                        <div class="stat-value" style="color: var(--accent-stress);">${reviewStats.again}</div>
+                        <div class="stat-label">Again</div>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <div class="stat-value" style="color: var(--accent-energetic);">${reviewStats.hard}</div>
+                        <div class="stat-label">Hard</div>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <div class="stat-value" style="color: var(--accent-calm);">${reviewStats.good}</div>
+                        <div class="stat-label">Good</div>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <div class="stat-value" style="color: var(--accent-focus);">${reviewStats.easy}</div>
+                        <div class="stat-label">Easy</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('review-summary').innerHTML = summaryHtml;
+        }
+
+        // Review again button
+        document.getElementById('review-again-btn')?.addEventListener('click', function() {
+            // Reset stats
+            reviewStats = { again: 0, hard: 0, good: 0, easy: 0 };
+            
+            // Reload review session
+            document.getElementById('complete-state').style.display = 'none';
+            document.getElementById('review-container').style.display = 'block';
+            
+            initializeReview();
+        });
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeReview();
+        });
+    </script>
+</body>
+</html>

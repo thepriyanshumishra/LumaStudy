@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Reset your LumaStudy password">
+    <title>Forgot Password - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+    
+    <main class="auth-page">
+        <div class="auth-container">
+            <div class="auth-card glass-card">
+                <div class="auth-header">
+                    <h1>Forgot Password?</h1>
+                    <p>Enter your email address and we'll send you a link to reset your password</p>
+                </div>
+                
+                <form class="auth-form" id="forgotForm">
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
+                        <input 
+                            type="email" 
+                            id="email" 
+                            name="email" 
+                            class="form-input" 
+                            placeholder="your@email.com"
+                            required
+                        >
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-full">Send Reset Link</button>
+                </form>
+                
+                <div class="auth-footer">
+                    <p>Remember your password? <a href="login.html" class="link-primary">Back to login</a></p>
+                </div>
+            </div>
+            
+            <div class="auth-info glass-card" style="margin-top: 2rem;">
+                <div class="info-icon">💡</div>
+                <h3>Password Reset Tips</h3>
+                <ul class="info-list">
+                    <li>Check your spam folder if you don't see the email</li>
+                    <li>The reset link will expire in 24 hours</li>
+                    <li>Make sure to use the email you signed up with</li>
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+    
+    <script src="../script.js"></script>
+    <script>
+        document.getElementById('forgotForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            
+            // Check if user exists
+            const userData = LumaData.getUser();
+            
+            if (userData && userData.email === email) {
+                // In a real app, this would send an email
+                alert('Password reset link sent! Check your email (this is a demo, so no actual email was sent).');
+                
+                // Redirect to reset page for demo purposes
+                setTimeout(() => {
+                    window.location.href = 'reset.html';
+                }, 2000);
+            } else {
+                alert('No account found with that email address.');
+            }
+        });
+    </script>
+</body>
+</html>

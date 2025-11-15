@@ -1,0 +1,188 @@
+<div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal-container glass-card">
+        <div class="modal-header">
+            <h2 class="modal-title" id="modal-title">Modal Title</h2>
+            <button class="modal-close" id="modal-close" aria-label="Close modal">
+                <span>&times;</span>
+            </button>
+        </div>
+        <div class="modal-body" id="modal-body">
+            <p>Modal content goes here.</p>
+        </div>
+        <div class="modal-actions" id="modal-actions">
+            <button class="btn btn-secondary" id="modal-cancel">Cancel</button>
+            <button class="btn btn-primary" id="modal-confirm">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<style>
+.modal-backdrop {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    animation: fadeIn 0.3s ease;
+}
+
+.modal-backdrop.active {
+    display: flex;
+}
+
+.modal-container {
+    max-width: 500px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: scaleIn 0.3s ease;
+    position: relative;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.modal-title {
+    font-size: 1.5rem;
+    margin: 0;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    font-size: 2rem;
+    cursor: pointer;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    transition: background 0.3s ease;
+}
+
+.modal-close:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.modal-body {
+    margin-bottom: 1.5rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+}
+
+@keyframes scaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (max-width: 768px) {
+    .modal-container {
+        max-width: 100%;
+        margin: 1rem;
+    }
+    
+    .modal-actions {
+        flex-direction: column;
+    }
+    
+    .modal-actions button {
+        width: 100%;
+    }
+}
+</style>
+
+<script>
+// Modal utility functions
+function showModal(title, content, actions = null) {
+    const backdrop = document.getElementById('modal-backdrop');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+    const modalActions = document.getElementById('modal-actions');
+    
+    if (!backdrop) return;
+    
+    modalTitle.textContent = title;
+    
+    if (typeof content === 'string') {
+        modalBody.innerHTML = content;
+    } else {
+        modalBody.innerHTML = '';
+        modalBody.appendChild(content);
+    }
+    
+    if (actions) {
+        modalActions.innerHTML = '';
+        actions.forEach(action => {
+            const button = document.createElement('button');
+            button.className = action.class || 'btn btn-secondary';
+            button.textContent = action.text;
+            button.onclick = () => {
+                if (action.onClick) action.onClick();
+                hideModal();
+            };
+            modalActions.appendChild(button);
+        });
+    }
+    
+    backdrop.classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+
+function hideModal() {
+    const backdrop = document.getElementById('modal-backdrop');
+    if (backdrop) {
+        backdrop.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+}
+
+// Close modal on backdrop click
+document.addEventListener('click', function(e) {
+    if (e.target.id === 'modal-backdrop') {
+        hideModal();
+    }
+});
+
+// Close modal on close button click
+document.addEventListener('click', function(e) {
+    if (e.target.closest('#modal-close') || e.target.closest('#modal-cancel')) {
+        hideModal();
+    }
+});
+
+// Close modal on Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        hideModal();
+    }
+});
+</script>

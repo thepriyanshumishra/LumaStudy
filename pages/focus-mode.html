@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus Mode - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="focus-mode-container">
+        <!-- Focus Header -->
+        <section class="focus-header">
+            <h1>🎯 Focus Mode</h1>
+            <p>Minimize distractions and maximize concentration</p>
+        </section>
+
+        <!-- Timer Display -->
+        <section class="glass-card focus-timer-display">
+            <h2 id="focus-topic">Current Topic</h2>
+            <div class="focus-time" id="focus-time">0:00</div>
+            <p id="focus-status">Focus session in progress...</p>
+        </section>
+
+        <!-- Ambient Sound Player -->
+        <section class="glass-card ambient-player">
+            <h3>🎵 Ambient Sounds</h3>
+            <div class="ambient-controls">
+                <!-- Sound Selection -->
+                <div class="sound-selector">
+                    <label for="sound-select">Select Sound</label>
+                    <select id="sound-select" class="form-input">
+                        <option value="">No Sound</option>
+                        <option value="rain">Rain</option>
+                        <option value="ocean">Ocean Waves</option>
+                        <option value="forest">Forest</option>
+                        <option value="cafe">Coffee Shop</option>
+                        <option value="white-noise">White Noise</option>
+                        <option value="brown-noise">Brown Noise</option>
+                    </select>
+                </div>
+
+                <!-- Playback Controls -->
+                <div class="playback-controls">
+                    <button id="play-btn">▶️ Play</button>
+                    <button id="pause-btn" style="display: none;">⏸️ Pause</button>
+                    <button id="stop-btn">⏹️ Stop</button>
+                </div>
+
+                <!-- Volume Control -->
+                <div class="volume-control">
+                    <label for="volume-slider">Volume: <span id="volume-value">50</span>%</label>
+                    <input 
+                        type="range" 
+                        id="volume-slider" 
+                        class="volume-slider" 
+                        min="0" 
+                        max="100" 
+                        value="50"
+                    >
+                </div>
+            </div>
+        </section>
+
+        <!-- Focus Tips -->
+        <section class="glass-card focus-tips">
+            <h3>Focus Tips</h3>
+            <ul>
+                <li>🔕 Turn off notifications on your devices</li>
+                <li>📱 Put your phone in another room or on silent</li>
+                <li>🪟 Close unnecessary browser tabs and applications</li>
+                <li>💡 Ensure good lighting to reduce eye strain</li>
+                <li>🪑 Sit in a comfortable, ergonomic position</li>
+                <li>🎯 Set a clear goal for this focus session</li>
+            </ul>
+        </section>
+
+        <!-- Exit Focus Mode -->
+        <div style="text-align: center; margin: 2rem 0;">
+            <a href="dashboard.html" class="btn btn-secondary">Exit Focus Mode</a>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <!-- Hidden audio element for ambient sounds -->
+    <audio id="ambient-audio" loop></audio>
+
+    <script src="../script.js"></script>
+    <script>
+        let focusStartTime = Date.now();
+        let focusInterval = null;
+        let audioElement = document.getElementById('ambient-audio');
+        let isPlaying = false;
+
+        // Ambient sound URLs (placeholder - in production these would be actual audio files)
+        const ambientSounds = {
+            'rain': 'https://example.com/sounds/rain.mp3',
+            'ocean': 'https://example.com/sounds/ocean.mp3',
+            'forest': 'https://example.com/sounds/forest.mp3',
+            'cafe': 'https://example.com/sounds/cafe.mp3',
+            'white-noise': 'https://example.com/sounds/white-noise.mp3',
+            'brown-noise': 'https://example.com/sounds/brown-noise.mp3'
+        };
+
+        // Update focus time display
+        function updateFocusTime() {
+            const elapsed = Math.floor((Date.now() - focusStartTime) / 1000);
+            const hours = Math.floor(elapsed / 3600);
+            const minutes = Math.floor((elapsed % 3600) / 60);
+            const seconds = elapsed % 60;
+            
+            let display = '';
+            if (hours > 0) {
+                display = `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            } else {
+                display = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }
+            
+            document.getElementById('focus-time').textContent = display;
+        }
+
+        // Load current topic if available
+        function loadCurrentTopic() {
+            const sessionJSON = sessionStorage.getItem('currentSession');
+            if (sessionJSON) {
+                const session = JSON.parse(sessionJSON);
+                const topicsData = LumaData.getTopics();
+                const topic = topicsData.topics.find(t => t.id === session.topicId);
+                
+                if (topic) {
+                    document.getElementById('focus-topic').textContent = topic.title;
+                }
+            }
+        }
+
+        // Setup ambient sound controls
+        function setupAmbientControls() {
+            const soundSelect = document.getElementById('sound-select');
+            const playBtn = document.getElementById('play-btn');
+            const pauseBtn = document.getElementById('pause-btn');
+            const stopBtn = document.getElementById('stop-btn');
+            const volumeSlider = document.getElementById('volume-slider');
+            const volumeValue = document.getElementById('volume-value');
+            
+            // Load saved settings
+            const settings = LumaData.getSettings();
+            if (settings.ambientSound) {
+                soundSelect.value = settings.ambientSound;
+            }
+            if (settings.ambientVolume !== undefined) {
+                volumeSlider.value = settings.ambientVolume * 100;
+                volumeValue.textContent = Math.round(settings.ambientVolume * 100);
+                audioElement.volume = settings.ambientVolume;
+            }
+            
+            // Sound selection
+            soundSelect.addEventListener('change', function() {
+                const selectedSound = this.value;
+                if (selectedSound && ambientSounds[selectedSound]) {
+                    audioElement.src = ambientSounds[selectedSound];
+                    
+                    // Save preference
+                    settings.ambientSound = selectedSound;
+                    LumaData.set('luma_settings', settings);
+                } else {
+                    stopAmbientSound();
+                }
+            });
+            
+            // Play button
+            playBtn.addEventListener('click', function() {
+                const selectedSound = soundSelect.value;
+                if (!selectedSound) {
+                    alert('Please select an ambient sound first');
+                    return;
+                }
+                
+                if (!audioElement.src || audioElement.src === window.location.href) {
+                    audioElement.src = ambientSounds[selectedSound];
+                }
+                
+                audioElement.play().then(() => {
+                    isPlaying = true;
+                    playBtn.style.display = 'none';
+                    pauseBtn.style.display = 'inline-block';
+                }).catch(e => {
+                    console.log('Audio play failed:', e);
+                    alert('Unable to play audio. This is a demo - actual audio files would be needed in production.');
+                });
+            });
+            
+            // Pause button
+            pauseBtn.addEventListener('click', function() {
+                audioElement.pause();
+                isPlaying = false;
+                pauseBtn.style.display = 'none';
+                playBtn.style.display = 'inline-block';
+            });
+            
+            // Stop button
+            stopBtn.addEventListener('click', function() {
+                stopAmbientSound();
+            });
+            
+            // Volume control
+            volumeSlider.addEventListener('input', function() {
+                const volume = this.value / 100;
+                audioElement.volume = volume;
+                volumeValue.textContent = this.value;
+                
+                // Save preference
+                settings.ambientVolume = volume;
+                LumaData.set('luma_settings', settings);
+            });
+        }
+
+        // Stop ambient sound
+        function stopAmbientSound() {
+            audioElement.pause();
+            audioElement.currentTime = 0;
+            isPlaying = false;
+            document.getElementById('pause-btn').style.display = 'none';
+            document.getElementById('play-btn').style.display = 'inline-block';
+        }
+
+        // Start focus timer
+        function startFocusTimer() {
+            focusInterval = setInterval(updateFocusTime, 1000);
+        }
+
+        // Handle page unload
+        window.addEventListener('beforeunload', function() {
+            if (focusInterval) {
+                clearInterval(focusInterval);
+            }
+            stopAmbientSound();
+        });
+
+        // Initialize focus mode
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCurrentTopic();
+            setupAmbientControls();
+            startFocusTimer();
+            updateFocusTime();
+        });
+    </script>
+</body>
+</html>

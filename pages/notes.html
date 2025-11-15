@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notes Editor - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+    
+    <main class="page-content">
+        <div class="page-hero">
+            <h1 class="page-title">Notes Editor</h1>
+            <p class="page-subtitle">Create and organize your study notes with rich text formatting</p>
+        </div>
+
+        <div class="notes-container">
+            <div class="notes-sidebar glass-card">
+                <div class="sidebar-header">
+                    <h3>My Notes</h3>
+                    <button class="btn btn-primary btn-small" onclick="createNewNote()">+ New</button>
+                </div>
+                
+                <div class="notes-list" id="notes-list">
+                    <!-- Notes will be loaded here -->
+                </div>
+            </div>
+
+            <div class="notes-editor-container">
+                <div class="glass-card" id="editor-section">
+                    <div class="editor-header">
+                        <input 
+                            type="text" 
+                            class="note-title-input" 
+                            id="note-title" 
+                            placeholder="Untitled Note"
+                            oninput="autoSave()"
+                        >
+                        <div class="editor-actions">
+                            <span class="save-status" id="save-status">Saved</span>
+                            <button class="btn btn-secondary btn-small" onclick="deleteCurrentNote()">Delete</button>
+                        </div>
+                    </div>
+
+                    <div class="editor-toolbar">
+                        <button class="toolbar-btn" onclick="formatText('bold')" title="Bold">
+                            <strong>B</strong>
+                        </button>
+                        <button class="toolbar-btn" onclick="formatText('italic')" title="Italic">
+                            <em>I</em>
+                        </button>
+                        <button class="toolbar-btn" onclick="formatText('underline')" title="Underline">
+                            <u>U</u>
+                        </button>
+                        <div class="toolbar-divider"></div>
+                        <button class="toolbar-btn" onclick="formatText('insertUnorderedList')" title="Bullet List">
+                            ≡
+                        </button>
+                        <button class="toolbar-btn" onclick="formatText('insertOrderedList')" title="Numbered List">
+                            ≣
+                        </button>
+                        <div class="toolbar-divider"></div>
+                        <button class="toolbar-btn" onclick="formatHeading('h1')" title="Heading 1">
+                            H1
+                        </button>
+                        <button class="toolbar-btn" onclick="formatHeading('h2')" title="Heading 2">
+                            H2
+                        </button>
+                        <button class="toolbar-btn" onclick="formatHeading('h3')" title="Heading 3">
+                            H3
+                        </button>
+                        <div class="toolbar-divider"></div>
+                        <button class="toolbar-btn" onclick="clearFormatting()" title="Clear Formatting">
+                            ✕
+                        </button>
+                    </div>
+
+                    <div 
+                        class="editor-content" 
+                        id="editor-content" 
+                        contenteditable="true"
+                        oninput="autoSave()"
+                        placeholder="Start typing your notes here..."
+                    ></div>
+
+                    <div class="editor-footer">
+                        <span class="word-count" id="word-count">0 words</span>
+                        <span class="last-edited" id="last-edited">Never edited</span>
+                    </div>
+                </div>
+
+                <div class="glass-card" id="empty-state" style="display: none;">
+                    <div class="empty-state-content">
+                        <div class="empty-icon">📝</div>
+                        <h2>No Note Selected</h2>
+                        <p>Create a new note or select one from the sidebar to start editing</p>
+                        <button class="btn btn-primary" onclick="createNewNote()">Create New Note</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+    
+    <script src="../script.js"></script>
+    <script>
+        const NOTES_KEY = 'luma_notes';
+        let currentNoteId = null;
+        let autoSaveTimeout = null;
+
+        function loadNotes() {
+            const notes = localStorage.getItem(NOTES_KEY);
+            return notes ? JSON.parse(notes) : [];
+        }
+
+        function saveNotes(notes) {
+            localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+        }
+
+        function renderNotesList() {
+            const notes = loadNotes();
+            const notesList = document.getElementById('notes-list');
+            
+            if (notes.length === 0) {
+                notesList.innerHTML = '<div class="no-notes">No notes yet. Create your first note!</div>';
+                return;
+            }
+
+            notesList.innerHTML = '';
+            
+            // Sort by last edited (most recent first)
+            notes.sort((a, b) => b.lastEdited - a.lastEdited);
+
+            notes.forEach(note => {
+                const noteItem = document.createElement('div');
+                noteItem.className = 'note-item';
+                if (note.id === currentNoteId) {
+                    noteItem.classList.add('active');
+                }
+                
+                const preview = getTextPreview(note.content);
+                const date = new Date(note.lastEdited).toLocaleDateString();
+                
+                noteItem.innerHTML = `
+                    <div class="note-item-title">${note.title || 'Untitled'}</div>
+                    <div class="note-item-preview">${preview}</div>
+                    <div class="note-item-date">${date}</div>
+                `;
+                
+                noteItem.onclick = () => loadNote(note.id);
+                notesList.appendChild(noteItem);
+            });
+        }
+
+        function getTextPreview(html) {
+            const temp = document.createElement('div');
+            temp.innerHTML = html;
+            const text = temp.textContent || temp.innerText || '';
+            return text.substring(0, 100) + (text.length > 100 ? '...' : '');
+        }
+
+        function createNewNote() {
+            const notes = loadNotes();
+            const newNote = {
+                id: generateUUID(),
+                title: 'Untitled Note',
+                content: '',
+                createdAt: Date.now(),
+                lastEdited: Date.now()
+            };
+            
+            notes.push(newNote);
+            saveNotes(notes);
+            
+            currentNoteId = newNote.id;
+            loadNote(newNote.id);
+            renderNotesList();
+        }
+
+        function loadNote(noteId) {
+            const notes = loadNotes();
+            const note = notes.find(n => n.id === noteId);
+            
+            if (!note) return;
+            
+            currentNoteId = noteId;
+            
+            document.getElementById('note-title').value = note.title;
+            document.getElementById('editor-content').innerHTML = note.content;
+            
+            const lastEdited = new Date(note.lastEdited).toLocaleString();
+            document.getElementById('last-edited').textContent = `Last edited: ${lastEdited}`;
+            
+            updateWordCount();
+            
+            document.getElementById('editor-section').style.display = 'block';
+            document.getElementById('empty-state').style.display = 'none';
+            
+            renderNotesList();
+        }
+
+        function autoSave() {
+            if (!currentNoteId) return;
+            
+            // Show saving status
+            document.getElementById('save-status').textContent = 'Saving...';
+            document.getElementById('save-status').style.color = 'var(--accent-energetic)';
+            
+            // Clear existing timeout
+            if (autoSaveTimeout) {
+                clearTimeout(autoSaveTimeout);
+            }
+            
+            // Set new timeout for auto-save
+            autoSaveTimeout = setTimeout(() => {
+                saveCurrentNote();
+            }, 1000); // Save after 1 second of inactivity
+            
+            updateWordCount();
+        }
+
+        function saveCurrentNote() {
+            if (!currentNoteId) return;
+            
+            const notes = loadNotes();
+            const note = notes.find(n => n.id === currentNoteId);
+            
+            if (!note) return;
+            
+            note.title = document.getElementById('note-title').value || 'Untitled Note';
+            note.content = document.getElementById('editor-content').innerHTML;
+            note.lastEdited = Date.now();
+            
+            saveNotes(notes);
+            
+            // Update save status
+            document.getElementById('save-status').textContent = 'Saved';
+            document.getElementById('save-status').style.color = 'var(--accent-focus)';
+            
+            const lastEdited = new Date(note.lastEdited).toLocaleString();
+            document.getElementById('last-edited').textContent = `Last edited: ${lastEdited}`;
+            
+            renderNotesList();
+        }
+
+        function deleteCurrentNote() {
+            if (!currentNoteId) return;
+            
+            if (!confirm('Are you sure you want to delete this note?')) return;
+            
+            const notes = loadNotes();
+            const filteredNotes = notes.filter(n => n.id !== currentNoteId);
+            saveNotes(filteredNotes);
+            
+            currentNoteId = null;
+            
+            document.getElementById('editor-section').style.display = 'none';
+            document.getElementById('empty-state').style.display = 'block';
+            
+            renderNotesList();
+        }
+
+        function formatText(command) {
+            document.execCommand(command, false, null);
+            document.getElementById('editor-content').focus();
+            autoSave();
+        }
+
+        function formatHeading(tag) {
+            document.execCommand('formatBlock', false, tag);
+            document.getElementById('editor-content').focus();
+            autoSave();
+        }
+
+        function clearFormatting() {
+            document.execCommand('removeFormat', false, null);
+            document.getElementById('editor-content').focus();
+            autoSave();
+        }
+
+        function updateWordCount() {
+            const content = document.getElementById('editor-content').textContent || '';
+            const words = content.trim().split(/\s+/).filter(word => word.length > 0);
+            document.getElementById('word-count').textContent = `${words.length} words`;
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            const notes = loadNotes();
+            
+            if (notes.length === 0) {
+                document.getElementById('editor-section').style.display = 'none';
+                document.getElementById('empty-state').style.display = 'block';
+            } else {
+                // Load the most recent note
+                notes.sort((a, b) => b.lastEdited - a.lastEdited);
+                loadNote(notes[0].id);
+            }
+            
+            renderNotesList();
+        });
+
+        // Save before leaving page
+        window.addEventListener('beforeunload', function() {
+            if (currentNoteId) {
+                saveCurrentNote();
+            }
+        });
+    </script>
+
+    <style>
+        .notes-container {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            align-items: start;
+        }
+
+        .notes-sidebar {
+            position: sticky;
+            top: 100px;
+            max-height: calc(100vh - 150px);
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .sidebar-header h3 {
+            margin: 0;
+        }
+
+        .notes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .note-item {
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .note-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .note-item.active {
+            background: rgba(161, 196, 253, 0.1);
+            border-color: var(--primary);
+        }
+
+        .note-item-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .note-item-preview {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            line-height: 1.4;
+        }
+
+        .note-item-date {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            opacity: 0.7;
+        }
+
+        .no-notes {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 2rem 1rem;
+        }
+
+        .notes-editor-container {
+            min-height: 600px;
+        }
+
+        .editor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .note-title-input {
+            flex: 1;
+            min-width: 200px;
+            font-size: 1.5rem;
+            font-weight: 600;
+            padding: 0.5rem;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--text-primary);
+            transition: border-color 0.3s ease;
+        }
+
+        .note-title-input:focus {
+            outline: none;
+            border-bottom-color: var(--primary);
+        }
+
+        .editor-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .save-status {
+            font-size: 0.85rem;
+            color: var(--accent-focus);
+        }
+
+        .editor-toolbar {
+            display: flex;
+            gap: 0.5rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-btn {
+            padding: 0.5rem 0.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .toolbar-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--primary);
+        }
+
+        .toolbar-divider {
+            width: 1px;
+            background: rgba(255, 255, 255, 0.2);
+            margin: 0 0.25rem;
+        }
+
+        .editor-content {
+            min-height: 400px;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            line-height: 1.8;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .editor-content:focus {
+            border-color: var(--primary);
+        }
+
+        .editor-content:empty:before {
+            content: attr(placeholder);
+            color: var(--text-secondary);
+            opacity: 0.5;
+        }
+
+        .editor-content h1 {
+            font-size: 2rem;
+            margin: 1rem 0;
+        }
+
+        .editor-content h2 {
+            font-size: 1.5rem;
+            margin: 0.75rem 0;
+        }
+
+        .editor-content h3 {
+            font-size: 1.25rem;
+            margin: 0.5rem 0;
+        }
+
+        .editor-content ul,
+        .editor-content ol {
+            margin: 1rem 0;
+            padding-left: 2rem;
+        }
+
+        .editor-content li {
+            margin: 0.5rem 0;
+        }
+
+        .editor-footer {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-content {
+            text-align: center;
+            padding: 4rem 2rem;
+        }
+
+        .empty-icon {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state-content h2 {
+            margin-bottom: 1rem;
+        }
+
+        .empty-state-content p {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .notes-container {
+                grid-template-columns: 1fr;
+            }
+
+            .notes-sidebar {
+                position: static;
+                max-height: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .editor-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .note-title-input {
+                width: 100%;
+            }
+
+            .editor-toolbar {
+                gap: 0.25rem;
+            }
+
+            .toolbar-btn {
+                padding: 0.5rem;
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</body>
+</html>

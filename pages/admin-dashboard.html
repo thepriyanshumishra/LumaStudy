@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - LumaStudy</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div id="header-container"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Admin Dashboard</h1>
+      <p>Manage LumaStudy content and monitor user activity</p>
+    </div>
+
+    <div class="admin-stats-grid">
+      <div class="glass-card stat-card">
+        <div class="stat-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <h3 id="totalUsers">0</h3>
+          <p>Total Users</p>
+        </div>
+      </div>
+
+      <div class="glass-card stat-card">
+        <div class="stat-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <h3 id="totalSessions">0</h3>
+          <p>Study Sessions</p>
+        </div>
+      </div>
+
+      <div class="glass-card stat-card">
+        <div class="stat-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <h3 id="totalPosts">0</h3>
+          <p>Blog Posts</p>
+        </div>
+      </div>
+
+      <div class="glass-card stat-card">
+        <div class="stat-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <h3 id="totalThreads">0</h3>
+          <p>Community Threads</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-nav-grid">
+      <a href="admin-blog.html" class="glass-card glass-card-hover admin-nav-card">
+        <div class="admin-nav-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+          </svg>
+        </div>
+        <h3>Blog Management</h3>
+        <p>Create, edit, and publish blog posts</p>
+      </a>
+
+      <a href="admin-community.html" class="glass-card glass-card-hover admin-nav-card">
+        <div class="admin-nav-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/>
+          </svg>
+        </div>
+        <h3>Community Moderation</h3>
+        <p>Moderate threads and manage community</p>
+      </a>
+
+      <a href="admin-reports.html" class="glass-card glass-card-hover admin-nav-card">
+        <div class="admin-nav-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
+          </svg>
+        </div>
+        <h3>User Reports</h3>
+        <p>View user activity and analytics</p>
+      </a>
+
+      <a href="#" class="glass-card glass-card-hover admin-nav-card" id="logoutCard">
+        <div class="admin-nav-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+          </svg>
+        </div>
+        <h3>Logout</h3>
+        <p>Exit admin panel</p>
+      </a>
+    </div>
+  </main>
+
+  <div id="footer-container"></div>
+
+  <script src="../script.js"></script>
+  <script>
+    // Load components
+    loadComponent('header', document.getElementById('header-container'));
+    loadComponent('footer', document.getElementById('footer-container'));
+
+    // Check admin authentication
+    function checkAdminAuth() {
+      const adminSession = localStorage.getItem('luma_admin_session');
+      if (!adminSession) {
+        window.location.href = 'admin-login.html';
+        return false;
+      }
+      return true;
+    }
+
+    // Load admin statistics
+    function loadAdminStats() {
+      // In a real application, this would fetch from backend
+      // For now, calculate from localStorage
+      
+      // Total users (simulated)
+      const user = LumaData.get('luma_user');
+      document.getElementById('totalUsers').textContent = user ? '1' : '0';
+
+      // Total sessions
+      const sessions = LumaData.get('luma_sessions');
+      document.getElementById('totalSessions').textContent = 
+        sessions && sessions.sessions ? sessions.sessions.length : '0';
+
+      // Total blog posts (simulated)
+      document.getElementById('totalPosts').textContent = '0';
+
+      // Total community threads (simulated)
+      document.getElementById('totalThreads').textContent = '0';
+    }
+
+    // Handle logout
+    document.getElementById('logoutCard').addEventListener('click', function(e) {
+      e.preventDefault();
+      localStorage.removeItem('luma_admin_session');
+      window.location.href = 'admin-login.html';
+    });
+
+    // Initialize
+    if (checkAdminAuth()) {
+      loadAdminStats();
+    }
+  </script>
+</body>
+</html>

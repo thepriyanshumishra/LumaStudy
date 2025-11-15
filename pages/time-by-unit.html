@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Distribution - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div id="header-container"></div>
+    
+    <main class="page-content">
+        <div class="page-hero">
+            <h1 class="page-title">🎯 Time Distribution</h1>
+            <p class="page-subtitle">See how your study time is distributed across topics</p>
+        </div>
+
+        <!-- Pie Chart -->
+        <div class="glass-card distribution-container">
+            <h2>Study Time by Topic</h2>
+            <p class="section-subtitle">Visual breakdown of your focus areas</p>
+            <div class="distribution-chart">
+                <canvas id="distributionChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Topic Breakdown List -->
+        <div class="glass-card distribution-container">
+            <h2>Detailed Breakdown</h2>
+            <div id="topicBreakdown" class="topic-breakdown">
+                <p class="empty-state">No study sessions with topics yet. Start studying to see your distribution!</p>
+            </div>
+        </div>
+
+        <div class="back-link">
+            <a href="analytics.html" class="btn btn-secondary">← Back to Analytics</a>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+    
+    <script src="../script.js"></script>
+    <script>
+        let distributionChart;
+        
+        function loadTimeDistribution() {
+            const sessionsData = LumaData.getSessions();
+            const topicsData = LumaData.getTopics();
+            const unitsData = LumaData.getUnits();
+            const syllabiData = LumaData.getSyllabi();
+            
+            if (!sessionsData || !sessionsData.sessions || sessionsData.sessions.length === 0) {
+                return;
+            }
+            
+            // Calculate time by topic
+            const topicTimeMap = {};
+            
+            sessionsData.sessions.forEach(session => {
+                if (session.topicId) {
+                    if (!topicTimeMap[session.topicId]) {
+                        topicTimeMap[session.topicId] = 0;
+                    }
+                    topicTimeMap[session.topicId] += session.duration || 0;
+                }
+            });
+            
+            if (Object.keys(topicTimeMap).length === 0) {
+                return;
+            }
+            
+            // Build topic data with names and hierarchy
+            const topicData = [];
+            Object.keys(topicTimeMap).forEach(topicId => {
+                const topic = topicsData.topics.find(t => t.id === topicId);
+                if (topic) {
+                    let unitName = '';
+                    let syllabusName = '';
+                    
+                    if (topic.unitId && unitsData.units) {
+                        const unit = unitsData.units.find(u => u.id === topic.unitId);
+                        if (unit) {
+                            unitName = unit.title;
+                            if (unit.syllabusId && syllabiData.syllabi) {
+                                const syllabus = syllabiData.syllabi.find(s => s.id === unit.syllabusId);
+                                if (syllabus) syllabusName = syllabus.title;
+                            }
+                        }
+                    }
+                    
+                    topicData.push({
+                        id: topicId,
+                        name: topic.title,
+                        unit: unitName,
+                        syllabus: syllabusName,
+                        time: topicTimeMap[topicId]
+                    });
+                }
+            });
+            
+            // Sort by time descending
+            topicData.sort((a, b) => b.time - a.time);
+            
+            // Create pie chart
+            createDistributionChart(topicData);
+            
+            // Display breakdown list
+            displayTopicBreakdown(topicData);
+        }
+        
+        function createDistributionChart(topicData) {
+            const ctx = document.getElementById('distributionChart');
+            
+            // Generate colors for each topic
+            const colors = [
+                'rgba(161, 196, 253, 0.8)',
+                'rgba(94, 241, 215, 0.8)',
+                'rgba(255, 214, 107, 0.8)',
+                'rgba(255, 138, 138, 0.8)',
+                'rgba(142, 197, 252, 0.8)',
+                'rgba(94, 200, 180, 0.8)',
+                'rgba(255, 180, 100, 0.8)',
+                'rgba(200, 150, 255, 0.8)'
+            ];
+            
+            const labels = topicData.map(t => t.name);
+            const data = topicData.map(t => (t.time / 3600).toFixed(2));
+            const backgroundColors = topicData.map((_, i) => colors[i % colors.length]);
+            
+            if (distributionChart) {
+                distributionChart.destroy();
+            }
+            
+            distributionChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: backgroundColors,
+                        borderColor: backgroundColors.map(c => c.replace('0.8', '1')),
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: 'rgba(255, 255, 255, 0.9)',
+                                padding: 15,
+                                font: {
+                                    size: 12
+                                },
+                                generateLabels: function(chart) {
+                                    const data = chart.data;
+                                    if (data.labels.length && data.datasets.length) {
+                                        return data.labels.map((label, i) => {
+                                            const value = data.datasets[0].data[i];
+                                            const hours = Math.floor(value);
+                                            const minutes = Math.round((value - hours) * 60);
+                                            return {
+                                                text: `${label} (${hours}h ${minutes}m)`,
+                                                fillStyle: data.datasets[0].backgroundColor[i],
+                                                hidden: false,
+                                                index: i
+                                            };
+                                        });
+                                    }
+                                    return [];
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(14, 14, 18, 0.9)',
+                            titleColor: '#FFFFFF',
+                            bodyColor: '#FFFFFF',
+                            borderColor: 'rgba(161, 196, 253, 0.5)',
+                            borderWidth: 1,
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    const hours = Math.floor(context.parsed);
+                                    const minutes = Math.round((context.parsed - hours) * 60);
+                                    const total = context.dataset.data.reduce((a, b) => parseFloat(a) + parseFloat(b), 0);
+                                    const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                    return `${hours}h ${minutes}m (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function displayTopicBreakdown(topicData) {
+            const container = document.getElementById('topicBreakdown');
+            
+            const colors = [
+                '#A1C4FD',
+                '#5EF1D7',
+                '#FFD66B',
+                '#FF8A8A',
+                '#8EC5FC',
+                '#5EC8B4',
+                '#FFB464',
+                '#C896FF'
+            ];
+            
+            const totalTime = topicData.reduce((sum, t) => sum + t.time, 0);
+            
+            container.innerHTML = topicData.map((topic, index) => {
+                const hours = Math.floor(topic.time / 3600);
+                const minutes = Math.floor((topic.time % 3600) / 60);
+                const percentage = ((topic.time / totalTime) * 100).toFixed(1);
+                const color = colors[index % colors.length];
+                
+                const breadcrumb = [topic.syllabus, topic.unit].filter(Boolean).join(' > ');
+                
+                return `
+                    <div class="topic-breakdown-item">
+                        <div class="topic-color" style="background: ${color};"></div>
+                        <div class="topic-info">
+                            <div class="topic-name">${topic.name}</div>
+                            ${breadcrumb ? `<div class="topic-time">${breadcrumb}</div>` : ''}
+                            <div class="topic-time">${hours}h ${minutes}m</div>
+                        </div>
+                        <div class="topic-percentage">${percentage}%</div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', loadTimeDistribution);
+    </script>
+</body>
+</html>

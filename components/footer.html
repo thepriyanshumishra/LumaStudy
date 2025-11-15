@@ -1,0 +1,53 @@
+<footer class="footer">
+    <div class="footer-container">
+        <div class="footer-section">
+            <h3>✨ LumaStudy</h3>
+            <p>Illuminated, emotionally aware learning</p>
+        </div>
+        
+        <div class="footer-section">
+            <h4>Product</h4>
+            <ul>
+                <li><a href="#" data-nav="pages/features.html">Features</a></li>
+                <li><a href="#" data-nav="pages/how-it-works.html">How It Works</a></li>
+                <li><a href="#" data-nav="pages/science.html">The Science</a></li>
+            </ul>
+        </div>
+        
+        <div class="footer-section">
+            <h4>Company</h4>
+            <ul>
+                <li><a href="#" data-nav="pages/about.html">About</a></li>
+                <li><a href="#" data-nav="pages/blog.html">Blog</a></li>
+                <li><a href="#" data-nav="pages/contact.html">Contact</a></li>
+            </ul>
+        </div>
+        
+        <div class="footer-section">
+            <h4>Legal</h4>
+            <ul>
+                <li><a href="#" data-nav="pages/terms.html">Terms</a></li>
+                <li><a href="#" data-nav="pages/privacy.html">Privacy</a></li>
+                <li><a href="#" data-nav="pages/faq.html">FAQ</a></li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="footer-bottom">
+        <p>&copy; 2025 LumaStudy. All rights reserved.</p>
+    </div>
+</footer>
+
+<script>
+// Fix navigation links based on current location
+(function() {
+    const isInPages = window.location.pathname.includes('/pages/');
+    const prefix = isInPages ? '../' : '';
+    
+    // Fix all navigation links in footer
+    document.querySelectorAll('footer [data-nav]').forEach(link => {
+        const target = link.getAttribute('data-nav');
+        link.href = prefix + target;
+    });
+})();
+</script>

@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Mood Check - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <div class="page-content">
+        <div class="mood-check-container">
+            <div class="mood-check-card glass-card">
+                <div class="mood-check-header">
+                    <h1>Quick Mood Check</h1>
+                    <p>Update your current mood in seconds</p>
+                </div>
+
+                <div class="current-mood-display" id="currentMoodDisplay">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+
+                <div class="quick-mood-grid">
+                    <button class="quick-mood-btn" data-mood="sleepy">
+                        <div class="quick-mood-emoji">😴</div>
+                        <div class="quick-mood-label">Sleepy</div>
+                    </button>
+
+                    <button class="quick-mood-btn" data-mood="stressed">
+                        <div class="quick-mood-emoji">😰</div>
+                        <div class="quick-mood-label">Stressed</div>
+                    </button>
+
+                    <button class="quick-mood-btn" data-mood="energized">
+                        <div class="quick-mood-emoji">⚡</div>
+                        <div class="quick-mood-label">Energized</div>
+                    </button>
+
+                    <button class="quick-mood-btn" data-mood="distracted">
+                        <div class="quick-mood-emoji">🤔</div>
+                        <div class="quick-mood-label">Distracted</div>
+                    </button>
+                </div>
+
+                <div class="mood-check-actions">
+                    <a href="mood-selector.html" class="btn btn-secondary">Detailed Check-in</a>
+                    <a href="dashboard.html" class="btn btn-secondary">Back to Dashboard</a>
+                </div>
+            </div>
+
+            <div class="mood-history-preview glass-card">
+                <h3>Recent Mood History</h3>
+                <div id="recentMoods" class="recent-moods-list">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+                <a href="mood-insights.html" class="btn btn-primary btn-full">View Full Insights</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        // Mood emoji mapping
+        const moodEmojis = {
+            sleepy: '😴',
+            stressed: '😰',
+            energized: '⚡',
+            distracted: '🤔'
+        };
+
+        const moodLabels = {
+            sleepy: 'Sleepy',
+            stressed: 'Stressed',
+            energized: 'Energized',
+            distracted: 'Distracted'
+        };
+
+        // Display current mood
+        function displayCurrentMood() {
+            const moodsData = LumaData.getMoods();
+            const currentMoodDisplay = document.getElementById('currentMoodDisplay');
+
+            if (moodsData.currentMood && moodsData.history.length > 0) {
+                const currentMood = moodsData.history.find(m => m.id === moodsData.currentMood);
+                
+                if (currentMood) {
+                    const timeAgo = getTimeAgo(currentMood.timestamp);
+                    currentMoodDisplay.innerHTML = `
+                        <div class="current-mood-info">
+                            <div class="current-mood-emoji">${moodEmojis[currentMood.mood]}</div>
+                            <div class="current-mood-details">
+                                <div class="current-mood-label">Current: ${moodLabels[currentMood.mood]}</div>
+                                <div class="current-mood-time">Updated ${timeAgo}</div>
+                                <div class="current-mood-intensity">Intensity: ${currentMood.intensity}/5</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    showNoMoodMessage();
+                }
+            } else {
+                showNoMoodMessage();
+            }
+        }
+
+        function showNoMoodMessage() {
+            const currentMoodDisplay = document.getElementById('currentMoodDisplay');
+            currentMoodDisplay.innerHTML = `
+                <div class="no-mood-message">
+                    <p>No mood recorded yet. Select one below to get started!</p>
+                </div>
+            `;
+        }
+
+        // Display recent mood history
+        function displayRecentMoods() {
+            const moodsData = LumaData.getMoods();
+            const recentMoodsContainer = document.getElementById('recentMoods');
+
+            if (moodsData.history.length === 0) {
+                recentMoodsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <p>No mood history yet. Start tracking to see patterns!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Get last 5 moods
+            const recentMoods = moodsData.history.slice(-5).reverse();
+            
+            recentMoodsContainer.innerHTML = recentMoods.map(mood => `
+                <div class="mood-history-item">
+                    <div class="mood-history-emoji">${moodEmojis[mood.mood]}</div>
+                    <div class="mood-history-info">
+                        <div class="mood-history-label">${moodLabels[mood.mood]}</div>
+                        <div class="mood-history-time">${getTimeAgo(mood.timestamp)}</div>
+                    </div>
+                    <div class="mood-history-intensity">${mood.intensity}/5</div>
+                </div>
+            `).join('');
+        }
+
+        // Quick mood update
+        const quickMoodButtons = document.querySelectorAll('.quick-mood-btn');
+        quickMoodButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const mood = this.dataset.mood;
+                
+                // Create quick mood entry with default intensity of 3
+                const moodEntry = {
+                    id: generateUUID(),
+                    mood: mood,
+                    intensity: 3,
+                    timestamp: Date.now(),
+                    notes: ''
+                };
+
+                // Get current moods data
+                const moodsData = LumaData.getMoods();
+                
+                // Add to history
+                moodsData.history.push(moodEntry);
+                
+                // Set as current mood
+                moodsData.currentMood = moodEntry.id;
+                
+                // Save to localStorage
+                LumaData.set('luma_moods', moodsData);
+
+                // Visual feedback
+                this.classList.add('success-animation');
+                
+                // Update displays
+                displayCurrentMood();
+                displayRecentMoods();
+
+                // Show success message
+                setTimeout(() => {
+                    showSuccessToast(`Mood updated to ${moodLabels[mood]}!`);
+                    this.classList.remove('success-animation');
+                }, 300);
+            });
+        });
+
+        // Helper function to get time ago
+        function getTimeAgo(timestamp) {
+            const now = Date.now();
+            const diff = now - timestamp;
+            
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+            
+            if (minutes < 1) return 'just now';
+            if (minutes < 60) return `${minutes} min ago`;
+            if (hours < 24) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+            return `${days} day${days > 1 ? 's' : ''} ago`;
+        }
+
+        // Initialize on page load
+        displayCurrentMood();
+        displayRecentMoods();
+    </script>
+
+    <style>
+        .mood-check-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .mood-check-card {
+            padding: 3rem;
+        }
+
+        .mood-check-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .mood-check-header h1 {
+            font-size: clamp(2rem, 4vw, 2.5rem);
+            margin-bottom: 0.5rem;
+        }
+
+        .mood-check-header p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+        }
+
+        .current-mood-display {
+            margin-bottom: 2rem;
+            padding: 2rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .current-mood-info {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .current-mood-emoji {
+            font-size: 4rem;
+            flex-shrink: 0;
+        }
+
+        .current-mood-details {
+            flex: 1;
+        }
+
+        .current-mood-label {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .current-mood-time {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.25rem;
+        }
+
+        .current-mood-intensity {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .no-mood-message {
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .no-mood-message p {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+        }
+
+        .quick-mood-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .quick-mood-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 1.5rem 1rem;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .quick-mood-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            border-color: var(--primary);
+        }
+
+        .quick-mood-emoji {
+            font-size: 2.5rem;
+            line-height: 1;
+        }
+
+        .quick-mood-label {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .mood-check-actions {
+            display: flex;
+            gap: 1rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .mood-check-actions .btn {
+            flex: 1;
+        }
+
+        .mood-history-preview {
+            padding: 2.5rem;
+        }
+
+        .mood-history-preview h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .recent-moods-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .mood-history-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .mood-history-emoji {
+            font-size: 2rem;
+            flex-shrink: 0;
+        }
+
+        .mood-history-info {
+            flex: 1;
+        }
+
+        .mood-history-label {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .mood-history-time {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .mood-history-intensity {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 768px) {
+            .quick-mood-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .mood-check-card {
+                padding: 2rem;
+            }
+
+            .mood-check-actions {
+                flex-direction: column;
+            }
+
+            .current-mood-info {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+</body>
+</html>

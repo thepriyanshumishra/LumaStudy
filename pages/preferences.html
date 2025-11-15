@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preferences - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <div class="page-content">
+        <div class="page-hero">
+            <h1 class="page-title">Preferences</h1>
+            <p class="page-subtitle">Customize your study experience and default settings</p>
+        </div>
+
+        <div class="preferences-container">
+            <!-- Study Session Settings -->
+            <div class="preferences-section glass-card">
+                <h2>Study Session Defaults</h2>
+                <p class="section-description">Set your default session and break durations</p>
+
+                <form id="session-settings-form" class="preferences-form">
+                    <div class="form-group">
+                        <label for="default-session-duration">Default Session Duration</label>
+                        <div class="duration-input-group">
+                            <input type="number" id="default-session-duration" class="form-input" min="5" max="120" step="5" required>
+                            <span class="input-suffix">minutes</span>
+                        </div>
+                        <span class="form-hint">How long you want to study in each session (5-120 minutes)</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="default-break-duration">Default Break Duration</label>
+                        <div class="duration-input-group">
+                            <input type="number" id="default-break-duration" class="form-input" min="1" max="30" step="1" required>
+                            <span class="input-suffix">minutes</span>
+                        </div>
+                        <span class="form-hint">How long your breaks should be (1-30 minutes)</span>
+                    </div>
+
+                    <div class="preset-durations">
+                        <p class="preset-label">Quick Presets:</p>
+                        <div class="preset-buttons">
+                            <button type="button" class="btn btn-secondary btn-small" data-session="25" data-break="5">
+                                Pomodoro (25/5)
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-small" data-session="45" data-break="10">
+                                Standard (45/10)
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-small" data-session="60" data-break="15">
+                                Extended (60/15)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Save Session Settings</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Notification Settings -->
+            <div class="preferences-section glass-card">
+                <h2>Notifications</h2>
+                <p class="section-description">Manage how LumaStudy notifies you</p>
+
+                <form id="notification-settings-form" class="preferences-form">
+                    <div class="toggle-group">
+                        <div class="toggle-item">
+                            <div class="toggle-info">
+                                <label for="notifications-enabled">Enable Notifications</label>
+                                <span class="toggle-description">Receive alerts when sessions and breaks end</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="notifications-enabled">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-item">
+                            <div class="toggle-info">
+                                <label for="sound-enabled">Sound Alerts</label>
+                                <span class="toggle-description">Play a sound when timer completes</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="sound-enabled">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-item">
+                            <div class="toggle-info">
+                                <label for="mood-reminders">Mood Check Reminders</label>
+                                <span class="toggle-description">Remind you to check in with your mood</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="mood-reminders">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Save Notification Settings</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Display Settings -->
+            <div class="preferences-section glass-card">
+                <h2>Display & Appearance</h2>
+                <p class="section-description">Customize how LumaStudy looks</p>
+
+                <div class="display-settings">
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>Theme</h3>
+                            <p>Choose your color scheme</p>
+                        </div>
+                        <a href="themes.html" class="btn btn-secondary">Manage Themes</a>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>Current Theme</h3>
+                            <p id="current-theme-name">Default</p>
+                        </div>
+                        <div id="current-theme-preview" class="theme-preview-mini">
+                            <div class="preview-dot" style="background: var(--primary)"></div>
+                            <div class="preview-dot" style="background: var(--accent-focus)"></div>
+                            <div class="preview-dot" style="background: var(--accent-calm)"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data & Privacy -->
+            <div class="preferences-section glass-card">
+                <h2>Data & Privacy</h2>
+                <p class="section-description">Manage your data and privacy settings</p>
+
+                <div class="data-settings">
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>Export Data</h3>
+                            <p>Download all your study data as JSON</p>
+                        </div>
+                        <button class="btn btn-secondary" id="export-data-btn">Export</button>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>Import Data</h3>
+                            <p>Restore data from a previous export</p>
+                        </div>
+                        <button class="btn btn-secondary" id="import-data-btn">Import</button>
+                    </div>
+
+                    <div class="setting-item danger-zone">
+                        <div class="setting-info">
+                            <h3>Clear All Data</h3>
+                            <p>Permanently delete all your LumaStudy data</p>
+                        </div>
+                        <button class="btn btn-danger" id="clear-data-btn">Clear Data</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        // Load preferences
+        function loadPreferences() {
+            const settings = LumaData.getSettings();
+
+            // Session durations (convert seconds to minutes)
+            document.getElementById('default-session-duration').value = settings.defaultSessionDuration / 60;
+            document.getElementById('default-break-duration').value = settings.defaultBreakDuration / 60;
+
+            // Notifications
+            document.getElementById('notifications-enabled').checked = settings.notifications !== false;
+            document.getElementById('sound-enabled').checked = settings.soundEnabled !== false;
+            document.getElementById('mood-reminders').checked = settings.moodReminders !== false;
+
+            // Current theme
+            const themesData = LumaData.getThemes();
+            const activeTheme = themesData.themes.find(t => t.id === themesData.activeTheme);
+            if (activeTheme) {
+                document.getElementById('current-theme-name').textContent = activeTheme.name;
+            }
+        }
+
+        // Save session settings
+        document.getElementById('session-settings-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const sessionMinutes = parseInt(document.getElementById('default-session-duration').value);
+            const breakMinutes = parseInt(document.getElementById('default-break-duration').value);
+
+            const settings = LumaData.getSettings();
+            settings.defaultSessionDuration = sessionMinutes * 60;
+            settings.defaultBreakDuration = breakMinutes * 60;
+
+            if (LumaData.set('luma_settings', settings)) {
+                showSuccessMessage(e.target.querySelector('button[type="submit"]'));
+            }
+        });
+
+        // Preset duration buttons
+        document.querySelectorAll('.preset-buttons button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const session = btn.dataset.session;
+                const breakDuration = btn.dataset.break;
+                
+                document.getElementById('default-session-duration').value = session;
+                document.getElementById('default-break-duration').value = breakDuration;
+            });
+        });
+
+        // Save notification settings
+        document.getElementById('notification-settings-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const settings = LumaData.getSettings();
+            settings.notifications = document.getElementById('notifications-enabled').checked;
+            settings.soundEnabled = document.getElementById('sound-enabled').checked;
+            settings.moodReminders = document.getElementById('mood-reminders').checked;
+
+            if (LumaData.set('luma_settings', settings)) {
+                showSuccessMessage(e.target.querySelector('button[type="submit"]'));
+            }
+        });
+
+        // Export data
+        document.getElementById('export-data-btn').addEventListener('click', () => {
+            const allData = {
+                user: LumaData.get('luma_user'),
+                moods: LumaData.get('luma_moods'),
+                syllabus: LumaData.get('luma_syllabus'),
+                units: LumaData.get('luma_units'),
+                topics: LumaData.get('luma_topics'),
+                flashcards: LumaData.get('luma_flashcards'),
+                quizzes: LumaData.get('luma_quizzes'),
+                sessions: LumaData.get('luma_sessions'),
+                settings: LumaData.get('luma_settings'),
+                themes: LumaData.get('luma_themes'),
+                exportDate: new Date().toISOString()
+            };
+
+            const dataStr = JSON.stringify(allData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `lumastudy-backup-${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            
+            URL.revokeObjectURL(url);
+        });
+
+        // Import data
+        document.getElementById('import-data-btn').addEventListener('click', () => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'application/json';
+            
+            input.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const data = JSON.parse(event.target.result);
+                        
+                        if (confirm('This will replace all your current data. Are you sure?')) {
+                            // Import all data
+                            if (data.user) LumaData.set('luma_user', data.user);
+                            if (data.moods) LumaData.set('luma_moods', data.moods);
+                            if (data.syllabus) LumaData.set('luma_syllabus', data.syllabus);
+                            if (data.units) LumaData.set('luma_units', data.units);
+                            if (data.topics) LumaData.set('luma_topics', data.topics);
+                            if (data.flashcards) LumaData.set('luma_flashcards', data.flashcards);
+                            if (data.quizzes) LumaData.set('luma_quizzes', data.quizzes);
+                            if (data.sessions) LumaData.set('luma_sessions', data.sessions);
+                            if (data.settings) LumaData.set('luma_settings', data.settings);
+                            if (data.themes) LumaData.set('luma_themes', data.themes);
+                            
+                            alert('Data imported successfully! Reloading page...');
+                            location.reload();
+                        }
+                    } catch (error) {
+                        alert('Failed to import data. Please check the file format.');
+                        console.error('Import error:', error);
+                    }
+                };
+                reader.readAsText(file);
+            });
+            
+            input.click();
+        });
+
+        // Clear all data
+        document.getElementById('clear-data-btn').addEventListener('click', () => {
+            if (confirm('Are you sure you want to delete ALL your data? This cannot be undone!')) {
+                if (confirm('This is your last chance. Really delete everything?')) {
+                    // Clear all localStorage keys
+                    LumaData.clear('luma_user');
+                    LumaData.clear('luma_moods');
+                    LumaData.clear('luma_syllabus');
+                    LumaData.clear('luma_units');
+                    LumaData.clear('luma_topics');
+                    LumaData.clear('luma_flashcards');
+                    LumaData.clear('luma_quizzes');
+                    LumaData.clear('luma_sessions');
+                    LumaData.clear('luma_settings');
+                    LumaData.clear('luma_themes');
+                    
+                    alert('All data cleared. Redirecting to home page...');
+                    window.location.href = '../index.html';
+                }
+            }
+        });
+
+        // Show success message helper
+        function showSuccessMessage(button) {
+            const originalText = button.textContent;
+            button.textContent = '✓ Saved!';
+            button.style.background = 'linear-gradient(135deg, #10B981, #34D399)';
+            
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.style.background = '';
+            }, 2000);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPreferences();
+        });
+    </script>
+</body>
+</html>

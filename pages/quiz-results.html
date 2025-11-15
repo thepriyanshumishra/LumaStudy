@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Results - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <div class="breadcrumb">
+                <a href="quiz-home.html">Quizzes</a> / <span id="quiz-title-breadcrumb">Results</span>
+            </div>
+            <h1 id="quiz-title">Quiz Results</h1>
+        </div>
+
+        <div class="content-wrapper">
+            <!-- Score Summary -->
+            <div class="glass-card results-summary">
+                <div class="score-display">
+                    <div class="score-circle" id="score-circle">
+                        <div class="score-value" id="score-percentage">0%</div>
+                        <div class="score-label">Score</div>
+                    </div>
+                    <div class="score-details">
+                        <h2 id="result-message">Great Job!</h2>
+                        <p id="score-breakdown">0 out of 0 correct</p>
+                        <p id="time-taken">Time: 00:00</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card glass-card-inner">
+                        <div class="stat-value" id="correct-count" style="color: var(--accent-focus);">0</div>
+                        <div class="stat-label">Correct</div>
+                    </div>
+                    <div class="stat-card glass-card-inner">
+                        <div class="stat-value" id="incorrect-count" style="color: var(--accent-stress);">0</div>
+                        <div class="stat-label">Incorrect</div>
+                    </div>
+                    <div class="stat-card glass-card-inner">
+                        <div class="stat-value" id="unanswered-count" style="color: var(--accent-energetic);">0</div>
+                        <div class="stat-label">Unanswered</div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button id="review-answers-btn" class="btn btn-primary">Review Answers</button>
+                    <button id="retake-btn" class="btn btn-secondary">Retake Quiz</button>
+                    <a href="quiz-home.html" class="btn btn-outline">Back to Quizzes</a>
+                </div>
+            </div>
+
+            <!-- Detailed Review (hidden by default) -->
+            <div id="detailed-review" class="glass-card" style="display: none;">
+                <h2>Answer Review</h2>
+                <div id="answers-list">
+                    <!-- Detailed answers will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        let currentAttempt = null;
+        let quiz = null;
+        let questions = [];
+
+        // Get attempt ID from URL
+        function getAttemptIdFromUrl() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('attemptId');
+        }
+
+        // Load results
+        function loadResults() {
+            const attemptId = getAttemptIdFromUrl();
+            
+            if (!attemptId) {
+                alert('No attempt specified');
+                window.location.href = 'quiz-home.html';
+                return;
+            }
+
+            const quizzesData = LumaData.getQuizzes();
+            currentAttempt = quizzesData.attempts.find(a => a.id === attemptId);
+            
+            if (!currentAttempt) {
+                alert('Attempt not found');
+                window.location.href = 'quiz-home.html';
+                return;
+            }
+
+            quiz = quizzesData.quizzes.find(q => q.id === currentAttempt.quizId);
+            questions = quizzesData.questions.filter(q => q.quizId === currentAttempt.quizId);
+
+            if (!quiz) {
+                alert('Quiz not found');
+                window.location.href = 'quiz-home.html';
+                return;
+            }
+
+            // Update page title
+            document.getElementById('quiz-title').textContent = quiz.title;
+            document.getElementById('quiz-title-breadcrumb').textContent = quiz.title;
+
+            // Display results
+            displayResults();
+        }
+
+        // Display results
+        function displayResults() {
+            const scorePercentage = Math.round((currentAttempt.score / currentAttempt.totalQuestions) * 100);
+            const incorrectCount = currentAttempt.answers.filter(a => a.selectedIndex !== -1 && !a.correct).length;
+            const unansweredCount = currentAttempt.answers.filter(a => a.selectedIndex === -1).length;
+
+            // Update score display
+            document.getElementById('score-percentage').textContent = `${scorePercentage}%`;
+            document.getElementById('score-breakdown').textContent = 
+                `${currentAttempt.score} out of ${currentAttempt.totalQuestions} correct`;
+
+            // Format time taken
+            const minutes = Math.floor(currentAttempt.timeTaken / 60);
+            const seconds = currentAttempt.timeTaken % 60;
+            document.getElementById('time-taken').textContent = 
+                `Time: ${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+            // Update result message
+            let message = '';
+            if (scorePercentage >= 90) {
+                message = '🎉 Excellent!';
+            } else if (scorePercentage >= 80) {
+                message = '🌟 Great Job!';
+            } else if (scorePercentage >= 70) {
+                message = '👍 Good Work!';
+            } else if (scorePercentage >= 60) {
+                message = '📚 Keep Practicing!';
+            } else {
+                message = '💪 Keep Trying!';
+            }
+            document.getElementById('result-message').textContent = message;
+
+            // Update score circle color
+            const scoreCircle = document.getElementById('score-circle');
+            if (scorePercentage >= 80) {
+                scoreCircle.style.borderColor = 'var(--accent-focus)';
+            } else if (scorePercentage >= 60) {
+                scoreCircle.style.borderColor = 'var(--accent-energetic)';
+            } else {
+                scoreCircle.style.borderColor = 'var(--accent-stress)';
+            }
+
+            // Update stats
+            document.getElementById('correct-count').textContent = currentAttempt.score;
+            document.getElementById('incorrect-count').textContent = incorrectCount;
+            document.getElementById('unanswered-count').textContent = unansweredCount;
+        }
+
+        // Review answers button
+        document.getElementById('review-answers-btn').addEventListener('click', function() {
+            const detailedReview = document.getElementById('detailed-review');
+            
+            if (detailedReview.style.display === 'none') {
+                loadDetailedReview();
+                detailedReview.style.display = 'block';
+                this.textContent = 'Hide Review';
+                detailedReview.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                detailedReview.style.display = 'none';
+                this.textContent = 'Review Answers';
+            }
+        });
+
+        // Load detailed review
+        function loadDetailedReview() {
+            const answersList = document.getElementById('answers-list');
+            answersList.innerHTML = '';
+
+            currentAttempt.answers.forEach((answer, index) => {
+                const question = questions.find(q => q.id === answer.questionId);
+                if (!question) return;
+
+                const userAnswer = answer.selectedIndex !== -1 ? question.options[answer.selectedIndex] : 'Not answered';
+                const correctAnswer = question.options[question.correctIndex];
+                const isCorrect = answer.correct;
+                const wasAnswered = answer.selectedIndex !== -1;
+
+                const answerDiv = document.createElement('div');
+                answerDiv.className = `answer-review-item ${isCorrect ? 'correct' : wasAnswered ? 'incorrect' : 'unanswered'}`;
+                answerDiv.innerHTML = `
+                    <div class="answer-header">
+                        <h3>Question ${index + 1}</h3>
+                        <span class="answer-status">
+                            ${isCorrect ? '✓ Correct' : wasAnswered ? '✗ Incorrect' : '○ Unanswered'}
+                        </span>
+                    </div>
+                    
+                    <p class="question-text">${escapeHtml(question.question)}</p>
+                    
+                    <div class="answer-details">
+                        <div class="answer-row">
+                            <strong>Your Answer:</strong>
+                            <span class="${isCorrect ? 'correct-text' : 'incorrect-text'}">${escapeHtml(userAnswer)}</span>
+                        </div>
+                        ${!isCorrect ? `
+                            <div class="answer-row">
+                                <strong>Correct Answer:</strong>
+                                <span class="correct-text">${escapeHtml(correctAnswer)}</span>
+                            </div>
+                        ` : ''}
+                        ${question.explanation ? `
+                            <div class="explanation">
+                                <strong>Explanation:</strong>
+                                <p>${escapeHtml(question.explanation)}</p>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+
+                answersList.appendChild(answerDiv);
+            });
+        }
+
+        // Retake quiz button
+        document.getElementById('retake-btn').addEventListener('click', function() {
+            window.location.href = `quiz-start.html?quizId=${quiz.id}`;
+        });
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadResults();
+        });
+    </script>
+
+    <style>
+        .content-wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .results-summary {
+            text-align: center;
+        }
+
+        .score-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .score-circle {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            border: 8px solid var(--primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .score-value {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .score-label {
+            font-size: 1rem;
+            opacity: 0.8;
+            margin-top: 0.5rem;
+        }
+
+        .score-details {
+            text-align: left;
+        }
+
+        .score-details h2 {
+            margin: 0 0 1rem 0;
+            font-size: 2rem;
+        }
+
+        .score-details p {
+            margin: 0.5rem 0;
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .glass-card-inner {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: 10px;
+        }
+
+        .answer-review-item {
+            margin-bottom: 1.5rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            border-left: 4px solid;
+        }
+
+        .answer-review-item.correct {
+            border-left-color: var(--accent-focus);
+        }
+
+        .answer-review-item.incorrect {
+            border-left-color: var(--accent-stress);
+        }
+
+        .answer-review-item.unanswered {
+            border-left-color: var(--accent-energetic);
+        }
+
+        .answer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .answer-header h3 {
+            margin: 0;
+            font-size: 1.1rem;
+        }
+
+        .answer-status {
+            font-weight: 600;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+
+        .correct .answer-status {
+            background: rgba(94, 241, 215, 0.2);
+            color: var(--accent-focus);
+        }
+
+        .incorrect .answer-status {
+            background: rgba(255, 138, 138, 0.2);
+            color: var(--accent-stress);
+        }
+
+        .unanswered .answer-status {
+            background: rgba(255, 214, 107, 0.2);
+            color: var(--accent-energetic);
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+
+        .answer-details {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .answer-row {
+            display: flex;
+            gap: 1rem;
+            align-items: baseline;
+        }
+
+        .answer-row strong {
+            min-width: 140px;
+        }
+
+        .correct-text {
+            color: var(--accent-focus);
+        }
+
+        .incorrect-text {
+            color: var(--accent-stress);
+        }
+
+        .explanation {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+
+        .explanation strong {
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .explanation p {
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            .score-display {
+                flex-direction: column;
+                gap: 2rem;
+            }
+
+            .score-details {
+                text-align: center;
+            }
+
+            .answer-row {
+                flex-direction: column;
+                gap: 0.25rem;
+            }
+
+            .answer-row strong {
+                min-width: auto;
+            }
+        }
+    </style>
+</body>
+</html>

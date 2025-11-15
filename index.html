@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Performance Optimization -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="dns-prefetch" href="https://fonts.googleapis.com">
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="LumaStudy - Emotion-aware study companion that adapts to your mood. Study smarter with personalized flashcards, quizzes, and spaced repetition.">
+    <meta name="keywords" content="study app, flashcards, mood-based learning, spaced repetition, quiz maker, study companion, productivity, learning">
+    <meta name="author" content="LumaStudy">
+    <meta name="robots" content="index, follow">
+    
+    <!-- Open Graph Meta Tags -->
+    <meta property="og:title" content="LumaStudy - Emotion-Aware Study Companion">
+    <meta property="og:description" content="Adaptive learning based on your mood. Create flashcards, take quizzes, and track your progress.">
+    <meta property="og:image" content="/assets/images/og-image.png">
+    <meta property="og:url" content="https://lumastudy.com">
+    <meta property="og:type" content="website">
+    
+    <!-- Twitter Card Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="LumaStudy - Emotion-Aware Study Companion">
+    <meta name="twitter:description" content="Study smarter with mood-adaptive learning">
+    <meta name="twitter:image" content="/assets/images/og-image.png">
+    
+    <!-- Theme Color -->
+    <meta name="theme-color" content="#A1C4FD">
+    
+    <title>LumaStudy - Emotion-Aware Study Companion | Smart Flashcards & Quizzes</title>
+    
+    <!-- Preload Critical Resources -->
+    <link rel="preload" href="style.css" as="style">
+    <link rel="preload" href="script.js" as="script">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    
+    <!-- Apple Touch Icons -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16x16.png">
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+    
+    <main>
+        <section class="hero">
+            <div class="hero-content">
+                <h1 class="hero-title">Study Smarter with <span class="gradient-text">LumaStudy</span></h1>
+                <p class="hero-subtitle">An emotion-aware study companion that adapts to your mood, helping you learn effectively with personalized study sessions, flashcards, and analytics.</p>
+                <div class="hero-cta">
+                    <a href="pages/signup.html" class="btn btn-primary">Get Started Free</a>
+                    <a href="pages/features.html" class="btn btn-secondary">Explore Features</a>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="mood-demo glass-card">
+                    <div class="mood-icon">✨</div>
+                    <h3 class="mood-title">How are you feeling?</h3>
+                    <p class="mood-text">Select your mood to personalize your experience</p>
+                    
+                    <div class="mood-selector-grid">
+                        <button class="mood-option" data-mood="sleepy" onclick="selectHeroMood('sleepy')" aria-label="Select Sleepy mood">
+                            <span class="mood-emoji">😴</span>
+                            <span class="mood-label">Sleepy</span>
+                        </button>
+                        <button class="mood-option" data-mood="stressed" onclick="selectHeroMood('stressed')" aria-label="Select Stressed mood">
+                            <span class="mood-emoji">😰</span>
+                            <span class="mood-label">Stressed</span>
+                        </button>
+                        <button class="mood-option" data-mood="energized" onclick="selectHeroMood('energized')" aria-label="Select Energized mood">
+                            <span class="mood-emoji">⚡</span>
+                            <span class="mood-label">Energized</span>
+                        </button>
+                        <button class="mood-option" data-mood="distracted" onclick="selectHeroMood('distracted')" aria-label="Select Distracted mood">
+                            <span class="mood-emoji">🤔</span>
+                            <span class="mood-label">Distracted</span>
+                        </button>
+                    </div>
+                    
+                    <p class="mood-hint" id="mood-hint">Your environment adapts to your selection</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="features-preview">
+            <h2>Everything you need to excel</h2>
+            <div class="feature-grid">
+                <div class="feature-card glass-card glass-card-hover">
+                    <div class="feature-icon">🧠</div>
+                    <h3>Mood-Based Learning</h3>
+                    <p>Study sessions adapt to your emotional state</p>
+                </div>
+                <div class="feature-card glass-card glass-card-hover">
+                    <div class="feature-icon">📚</div>
+                    <h3>Smart Flashcards</h3>
+                    <p>Spaced repetition that actually works</p>
+                </div>
+                <div class="feature-card glass-card glass-card-hover">
+                    <div class="feature-icon">⏱️</div>
+                    <h3>Focus Sessions</h3>
+                    <p>Adaptive Pomodoro timer with breaks</p>
+                </div>
+                <div class="feature-card glass-card glass-card-hover">
+                    <div class="feature-icon">📊</div>
+                    <h3>Deep Analytics</h3>
+                    <p>Understand your learning patterns</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="footer-container"></div>
+    
+    <script src="script.js"></script>
+    <script>
+        // Hero mood selector functionality
+        function selectHeroMood(mood) {
+            // Remove active class from all options
+            document.querySelectorAll('.mood-option').forEach(option => {
+                option.classList.remove('active');
+            });
+            
+            // Add active class to selected option
+            const selectedOption = document.querySelector(`[data-mood="${mood}"]`);
+            if (selectedOption) {
+                selectedOption.classList.add('active');
+            }
+            
+            // Save mood to localStorage
+            const moodsData = LumaData.getMoods();
+            const moodEntry = {
+                id: generateUUID(),
+                mood: mood,
+                intensity: 5,
+                timestamp: Date.now(),
+                source: 'hero-selector'
+            };
+            moodsData.history.push(moodEntry);
+            moodsData.currentMood = moodEntry.id;
+            LumaData.set('luma_moods', moodsData);
+            
+            // Update blobs - set data-mood attribute which triggers CSS
+            document.body.setAttribute('data-mood', mood);
+            
+            // Update hint text
+            const moodLabels = {
+                sleepy: 'Sleepy',
+                stressed: 'Stressed',
+                energized: 'Energized',
+                distracted: 'Distracted'
+            };
+            
+            const hint = document.getElementById('mood-hint');
+            if (hint) {
+                hint.textContent = `Environment personalized`;
+                hint.style.color = 'var(--accent-focus)';
+                hint.style.fontWeight = '600';
+                
+                // Reset hint after 3 seconds
+                setTimeout(() => {
+                    hint.textContent = 'Your environment adapts to your selection';
+                    hint.style.color = '';
+                    hint.style.fontWeight = '';
+                }, 3000);
+            }
+            
+            // Dispatch event
+            document.dispatchEvent(new Event('moodChanged'));
+            
+            // Show success feedback with toast - ONLY when user actively selects
+            // Not on page load when restoring previous mood
+            const moodLabelsMap = {
+                sleepy: 'Sleepy',
+                stressed: 'Stressed',
+                energized: 'Energized',
+                distracted: 'Distracted'
+            };
+            setTimeout(() => {
+                showToast(moodLabelsMap[mood] + ' mood set', 'success');
+            }, 100);
+        }
+        
+        // Load current mood on page load (visual only, no notification)
+        document.addEventListener('DOMContentLoaded', () => {
+            const moodsData = LumaData.getMoods();
+            if (moodsData.currentMood && moodsData.history.length > 0) {
+                const currentMood = moodsData.history.find(m => m.id === moodsData.currentMood);
+                if (currentMood) {
+                    const option = document.querySelector(`[data-mood="${currentMood.mood}"]`);
+                    if (option) {
+                        option.classList.add('active');
+                    }
+                    // Set body mood attribute for visual theme without triggering notification
+                    document.body.setAttribute('data-mood', currentMood.mood);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

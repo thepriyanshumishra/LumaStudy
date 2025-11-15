@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Reset your LumaStudy password">
+    <title>Reset Password - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+    
+    <main class="auth-page">
+        <div class="auth-container">
+            <div class="auth-card glass-card">
+                <div class="auth-header">
+                    <h1>Reset Your Password</h1>
+                    <p>Enter your new password below</p>
+                </div>
+                
+                <form class="auth-form" id="resetForm">
+                    <div class="form-group">
+                        <label for="newPassword">New Password</label>
+                        <input 
+                            type="password" 
+                            id="newPassword" 
+                            name="newPassword" 
+                            class="form-input" 
+                            placeholder="Enter new password"
+                            minlength="8"
+                            required
+                        >
+                        <small class="form-hint">At least 8 characters</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm New Password</label>
+                        <input 
+                            type="password" 
+                            id="confirmPassword" 
+                            name="confirmPassword" 
+                            class="form-input" 
+                            placeholder="Re-enter new password"
+                            required
+                        >
+                    </div>
+                    
+                    <div class="password-strength">
+                        <div class="strength-bar">
+                            <div class="strength-fill" id="strengthFill"></div>
+                        </div>
+                        <p class="strength-text" id="strengthText">Password strength: <span>-</span></p>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-full">Reset Password</button>
+                </form>
+                
+                <div class="auth-footer">
+                    <p>Remember your password? <a href="login.html" class="link-primary">Back to login</a></p>
+                </div>
+            </div>
+            
+            <div class="auth-info glass-card" style="margin-top: 2rem;">
+                <div class="info-icon">🔒</div>
+                <h3>Password Requirements</h3>
+                <ul class="info-list">
+                    <li>At least 8 characters long</li>
+                    <li>Mix of uppercase and lowercase letters</li>
+                    <li>Include numbers and special characters</li>
+                    <li>Avoid common words or patterns</li>
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+    
+    <script src="../script.js"></script>
+    <script>
+        const newPasswordInput = document.getElementById('newPassword');
+        const strengthFill = document.getElementById('strengthFill');
+        const strengthText = document.getElementById('strengthText');
+        
+        // Password strength checker
+        newPasswordInput.addEventListener('input', function() {
+            const password = this.value;
+            let strength = 0;
+            
+            if (password.length >= 8) strength++;
+            if (password.length >= 12) strength++;
+            if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength++;
+            if (/\d/.test(password)) strength++;
+            if (/[^a-zA-Z0-9]/.test(password)) strength++;
+            
+            const strengthPercent = (strength / 5) * 100;
+            strengthFill.style.width = strengthPercent + '%';
+            
+            let strengthLabel = '';
+            let strengthColor = '';
+            
+            if (strength <= 1) {
+                strengthLabel = 'Weak';
+                strengthColor = '#FF8A8A';
+            } else if (strength <= 3) {
+                strengthLabel = 'Medium';
+                strengthColor = '#FFD66B';
+            } else {
+                strengthLabel = 'Strong';
+                strengthColor = '#5EF1D7';
+            }
+            
+            strengthFill.style.background = strengthColor;
+            strengthText.querySelector('span').textContent = strengthLabel;
+            strengthText.querySelector('span').style.color = strengthColor;
+        });
+        
+        document.getElementById('resetForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            
+            // Validate passwords match
+            if (newPassword !== confirmPassword) {
+                alert('Passwords do not match. Please try again.');
+                return;
+            }
+            
+            // In a real app, this would update the password in the backend
+            // For now, we'll just show a success message
+            alert('Password reset successfully! You can now login with your new password.');
+            window.location.href = 'login.html';
+        });
+    </script>
+</body>
+</html>

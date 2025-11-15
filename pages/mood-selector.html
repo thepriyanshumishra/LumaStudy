@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mood Selector - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <div class="page-content">
+        <div class="mood-selector-container">
+            <div class="mood-selector-card glass-card">
+                <div class="mood-selector-header">
+                    <h1>How are you feeling?</h1>
+                    <p class="mood-selector-subtitle">Let's adapt your study experience to match your current state</p>
+                </div>
+
+                <div class="mood-options-grid">
+                    <button class="mood-option-btn" data-mood="sleepy">
+                        <div class="mood-emoji">😴</div>
+                        <div class="mood-label">Sleepy</div>
+                        <div class="mood-description">Low energy, need gentle pace</div>
+                    </button>
+
+                    <button class="mood-option-btn" data-mood="stressed">
+                        <div class="mood-emoji">😰</div>
+                        <div class="mood-label">Stressed</div>
+                        <div class="mood-description">Anxious, need calming approach</div>
+                    </button>
+
+                    <button class="mood-option-btn" data-mood="energized">
+                        <div class="mood-emoji">⚡</div>
+                        <div class="mood-label">Energized</div>
+                        <div class="mood-description">High energy, ready to tackle challenges</div>
+                    </button>
+
+                    <button class="mood-option-btn" data-mood="distracted">
+                        <div class="mood-emoji">🤔</div>
+                        <div class="mood-label">Distracted</div>
+                        <div class="mood-description">Unfocused, need short bursts</div>
+                    </button>
+                </div>
+
+                <div class="mood-intensity-section" id="intensitySection" style="display: none;">
+                    <h3>How intense is this feeling?</h3>
+                    <div class="intensity-slider-container">
+                        <input type="range" id="intensitySlider" min="1" max="5" value="3" class="intensity-slider">
+                        <div class="intensity-labels">
+                            <span>Mild</span>
+                            <span id="intensityValue">3</span>
+                            <span>Strong</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mood-notes-section" id="notesSection" style="display: none;">
+                    <label for="moodNotes">
+                        <h3>Any additional notes? (Optional)</h3>
+                    </label>
+                    <textarea 
+                        id="moodNotes" 
+                        class="mood-notes-input" 
+                        placeholder="What's on your mind? This can help you track patterns..."
+                        rows="4"
+                    ></textarea>
+                </div>
+
+                <div class="mood-actions" id="moodActions" style="display: none;">
+                    <button class="btn btn-secondary" id="cancelBtn">Cancel</button>
+                    <button class="btn btn-primary" id="saveMoodBtn">Save & Continue</button>
+                </div>
+            </div>
+
+            <div class="mood-benefits glass-card">
+                <h3>Why track your mood?</h3>
+                <ul class="benefits-list">
+                    <li>📊 Understand your productivity patterns</li>
+                    <li>🎯 Get personalized study recommendations</li>
+                    <li>⏰ Optimize session and break durations</li>
+                    <li>🎨 Adapt visual themes to your state</li>
+                    <li>📈 Track mood-performance correlations</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        let selectedMood = null;
+
+        // Mood option buttons
+        const moodButtons = document.querySelectorAll('.mood-option-btn');
+        const intensitySection = document.getElementById('intensitySection');
+        const notesSection = document.getElementById('notesSection');
+        const moodActions = document.getElementById('moodActions');
+        const intensitySlider = document.getElementById('intensitySlider');
+        const intensityValue = document.getElementById('intensityValue');
+        const moodNotes = document.getElementById('moodNotes');
+        const saveMoodBtn = document.getElementById('saveMoodBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+
+        // Handle mood selection
+        moodButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                // Remove active class from all buttons
+                moodButtons.forEach(b => b.classList.remove('active'));
+                
+                // Add active class to clicked button
+                this.classList.add('active');
+                
+                // Store selected mood
+                selectedMood = this.dataset.mood;
+                
+                // Show intensity, notes, and actions
+                intensitySection.style.display = 'block';
+                notesSection.style.display = 'block';
+                moodActions.style.display = 'flex';
+                
+                // Smooth scroll to intensity section
+                intensitySection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+        });
+
+        // Update intensity value display
+        intensitySlider.addEventListener('input', function() {
+            intensityValue.textContent = this.value;
+        });
+
+        // Cancel button
+        cancelBtn.addEventListener('click', function() {
+            // Reset selection
+            moodButtons.forEach(b => b.classList.remove('active'));
+            selectedMood = null;
+            intensitySlider.value = 3;
+            intensityValue.textContent = '3';
+            moodNotes.value = '';
+            
+            // Hide sections
+            intensitySection.style.display = 'none';
+            notesSection.style.display = 'none';
+            moodActions.style.display = 'none';
+        });
+
+        // Save mood
+        saveMoodBtn.addEventListener('click', function() {
+            if (!selectedMood) {
+                alert('Please select a mood first');
+                return;
+            }
+
+            // Create mood entry
+            const moodEntry = {
+                id: generateUUID(),
+                mood: selectedMood,
+                intensity: parseInt(intensitySlider.value),
+                timestamp: Date.now(),
+                notes: moodNotes.value.trim()
+            };
+
+            // Get current moods data
+            const moodsData = LumaData.getMoods();
+            
+            // Add to history
+            moodsData.history.push(moodEntry);
+            
+            // Set as current mood
+            moodsData.currentMood = moodEntry.id;
+            
+            // Save to localStorage
+            LumaData.set('luma_moods', moodsData);
+            
+            // Award XP and check achievements
+            awardXP('mood_logged');
+            checkAchievements();
+
+            // Show success message
+            showSuccessToast('Mood saved! Your study experience will now adapt to your current state.');
+            
+            // Dispatch mood changed event
+            document.dispatchEvent(new Event('moodChanged'));
+            
+            // Redirect to dashboard
+            setTimeout(() => {
+                window.location.href = 'dashboard.html';
+            }, 1000);
+        });
+    </script>
+
+    <style>
+        .mood-selector-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .mood-selector-card {
+            padding: 3rem;
+        }
+
+        .mood-selector-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .mood-selector-header h1 {
+            font-size: clamp(2rem, 4vw, 2.5rem);
+            margin-bottom: 0.75rem;
+        }
+
+        .mood-selector-subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+        }
+
+        .mood-options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .mood-option-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 2rem 1.5rem;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .mood-option-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        }
+
+        .mood-option-btn.active {
+            border-color: var(--primary);
+            background: rgba(161, 196, 253, 0.15);
+            box-shadow: 0 8px 32px rgba(161, 196, 253, 0.3);
+        }
+
+        .mood-emoji {
+            font-size: 3.5rem;
+            line-height: 1;
+        }
+
+        .mood-label {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .mood-description {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .mood-intensity-section,
+        .mood-notes-section {
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .mood-intensity-section h3,
+        .mood-notes-section h3 {
+            font-size: 1.3rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .intensity-slider-container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .intensity-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+        }
+
+        .intensity-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--accent-focus));
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(161, 196, 253, 0.4);
+        }
+
+        .intensity-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--accent-focus));
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 4px 12px rgba(161, 196, 253, 0.4);
+        }
+
+        .intensity-labels {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        #intensityValue {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .mood-notes-input {
+            width: 100%;
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+            transition: all 0.3s ease;
+        }
+
+        .mood-notes-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .mood-notes-input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .mood-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .mood-actions .btn {
+            flex: 1;
+        }
+
+        .mood-benefits {
+            padding: 2.5rem;
+        }
+
+        .mood-benefits h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .benefits-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .benefits-list li {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            font-size: 1.05rem;
+        }
+
+        @media (max-width: 768px) {
+            .mood-options-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .mood-selector-card {
+                padding: 2rem;
+            }
+
+            .mood-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</body>
+</html>

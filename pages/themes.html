@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Themes - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <div class="page-content">
+        <div class="page-hero">
+            <h1 class="page-title">Customize Your Theme</h1>
+            <p class="page-subtitle">Choose a color scheme that matches your study mood and preferences</p>
+        </div>
+
+        <div class="themes-container">
+            <!-- Active Theme Display -->
+            <div class="active-theme-section glass-card">
+                <h2>Current Theme</h2>
+                <div id="active-theme-display" class="active-theme-display">
+                    <div class="theme-preview-large">
+                        <div class="preview-header"></div>
+                        <div class="preview-content">
+                            <div class="preview-card"></div>
+                            <div class="preview-card"></div>
+                        </div>
+                    </div>
+                    <div class="theme-info">
+                        <h3 id="active-theme-name">Default</h3>
+                        <p id="active-theme-description">The classic LumaStudy experience with calming blues and vibrant accents</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Theme Gallery -->
+            <div class="themes-section">
+                <h2>Available Themes</h2>
+                <div id="themes-grid" class="themes-grid">
+                    <!-- Themes will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Custom Theme Creator -->
+            <div class="custom-theme-section glass-card">
+                <h2>Create Custom Theme</h2>
+                <p class="section-description">Design your own color scheme</p>
+                
+                <form id="custom-theme-form" class="custom-theme-form">
+                    <div class="form-group">
+                        <label for="theme-name">Theme Name</label>
+                        <input type="text" id="theme-name" class="form-input" placeholder="My Custom Theme" required>
+                    </div>
+
+                    <div class="color-inputs-grid">
+                        <div class="form-group">
+                            <label for="color-primary">Primary Color</label>
+                            <input type="color" id="color-primary" class="color-input" value="#A1C4FD">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="color-accent-calm">Calm Accent</label>
+                            <input type="color" id="color-accent-calm" class="color-input" value="#8EC5FC">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="color-accent-focus">Focus Accent</label>
+                            <input type="color" id="color-accent-focus" class="color-input" value="#5EF1D7">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="color-accent-stress">Stress Accent</label>
+                            <input type="color" id="color-accent-stress" class="color-input" value="#FF8A8A">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="color-accent-energetic">Energetic Accent</label>
+                            <input type="color" id="color-accent-energetic" class="color-input" value="#FFD66B">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="color-background">Background</label>
+                            <input type="color" id="color-background" class="color-input" value="#0E0E12">
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Create Theme</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        // Predefined themes
+        const predefinedThemes = [
+            {
+                id: 'default',
+                name: 'Default',
+                description: 'The classic LumaStudy experience with calming blues and vibrant accents',
+                primary: '#A1C4FD',
+                accentCalm: '#8EC5FC',
+                accentFocus: '#5EF1D7',
+                accentStress: '#FF8A8A',
+                accentEnergetic: '#FFD66B',
+                background: '#0E0E12',
+                isPredefined: true
+            },
+            {
+                id: 'midnight',
+                name: 'Midnight',
+                description: 'Deep purples and blues for late-night study sessions',
+                primary: '#9D84B7',
+                accentCalm: '#7B68A6',
+                accentFocus: '#A78BFA',
+                accentStress: '#F87171',
+                accentEnergetic: '#FBBF24',
+                background: '#0A0A0F',
+                isPredefined: true
+            },
+            {
+                id: 'forest',
+                name: 'Forest',
+                description: 'Natural greens and earth tones for a grounded feel',
+                primary: '#6EE7B7',
+                accentCalm: '#34D399',
+                accentFocus: '#10B981',
+                accentStress: '#F59E0B',
+                accentEnergetic: '#FCD34D',
+                background: '#0F1419',
+                isPredefined: true
+            },
+            {
+                id: 'sunset',
+                name: 'Sunset',
+                description: 'Warm oranges and pinks for energetic study sessions',
+                primary: '#FB923C',
+                accentCalm: '#FDBA74',
+                accentFocus: '#F472B6',
+                accentStress: '#EF4444',
+                accentEnergetic: '#FBBF24',
+                background: '#1A0F14',
+                isPredefined: true
+            },
+            {
+                id: 'ocean',
+                name: 'Ocean',
+                description: 'Cool aqua tones for calm and focused studying',
+                primary: '#22D3EE',
+                accentCalm: '#67E8F9',
+                accentFocus: '#06B6D4',
+                accentStress: '#F97316',
+                accentEnergetic: '#FDE047',
+                background: '#0C1419',
+                isPredefined: true
+            },
+            {
+                id: 'monochrome',
+                name: 'Monochrome',
+                description: 'Minimalist grayscale for distraction-free focus',
+                primary: '#D1D5DB',
+                accentCalm: '#9CA3AF',
+                accentFocus: '#E5E7EB',
+                accentStress: '#6B7280',
+                accentEnergetic: '#F3F4F6',
+                background: '#111827',
+                isPredefined: true
+            }
+        ];
+
+        // Apply theme function with smooth transitions
+        function applyTheme(theme) {
+            const root = document.documentElement;
+            
+            // Add transition class
+            root.style.transition = 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)';
+            
+            // Apply colors
+            root.style.setProperty('--primary', theme.primary);
+            root.style.setProperty('--accent-calm', theme.accentCalm);
+            root.style.setProperty('--accent-focus', theme.accentFocus);
+            root.style.setProperty('--accent-stress', theme.accentStress);
+            root.style.setProperty('--accent-energetic', theme.accentEnergetic);
+            root.style.setProperty('--background', theme.background);
+            
+            // Update active theme in localStorage
+            const themesData = LumaData.getThemes();
+            themesData.activeTheme = theme.id;
+            LumaData.set('luma_themes', themesData);
+            
+            // Update active theme display
+            updateActiveThemeDisplay(theme);
+            
+            // Update theme cards to show active state
+            updateThemeCardsActiveState(theme.id);
+            
+            // Remove transition after animation completes
+            setTimeout(() => {
+                root.style.transition = '';
+            }, 500);
+        }
+
+        // Update active theme display
+        function updateActiveThemeDisplay(theme) {
+            document.getElementById('active-theme-name').textContent = theme.name;
+            document.getElementById('active-theme-description').textContent = theme.description || 'Custom theme';
+            
+            // Update preview colors
+            const preview = document.querySelector('.theme-preview-large');
+            preview.style.setProperty('--preview-primary', theme.primary);
+            preview.style.setProperty('--preview-accent', theme.accentFocus);
+            preview.style.setProperty('--preview-bg', theme.background);
+        }
+
+        // Update theme cards active state
+        function updateThemeCardsActiveState(activeThemeId) {
+            document.querySelectorAll('.theme-card').forEach(card => {
+                if (card.dataset.themeId === activeThemeId) {
+                    card.classList.add('active');
+                } else {
+                    card.classList.remove('active');
+                }
+            });
+        }
+
+        // Create theme card element
+        function createThemeCard(theme) {
+            const card = document.createElement('div');
+            card.className = 'theme-card glass-card glass-card-hover';
+            card.dataset.themeId = theme.id;
+            
+            card.innerHTML = `
+                <div class="theme-preview" style="
+                    --preview-primary: ${theme.primary};
+                    --preview-accent: ${theme.accentFocus};
+                    --preview-bg: ${theme.background};
+                ">
+                    <div class="preview-header"></div>
+                    <div class="preview-content">
+                        <div class="preview-card"></div>
+                        <div class="preview-card"></div>
+                    </div>
+                </div>
+                <div class="theme-card-content">
+                    <h3>${theme.name}</h3>
+                    <p>${theme.description || 'Custom theme'}</p>
+                    <div class="theme-actions">
+                        <button class="btn btn-primary btn-small apply-theme-btn">Apply</button>
+                        ${!theme.isPredefined ? '<button class="btn-icon delete-theme-btn" title="Delete">🗑️</button>' : ''}
+                    </div>
+                </div>
+            `;
+            
+            // Apply theme button
+            card.querySelector('.apply-theme-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                applyTheme(theme);
+            });
+            
+            // Delete theme button (for custom themes)
+            if (!theme.isPredefined) {
+                card.querySelector('.delete-theme-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (confirm(`Delete theme "${theme.name}"?`)) {
+                        deleteTheme(theme.id);
+                    }
+                });
+            }
+            
+            return card;
+        }
+
+        // Delete custom theme
+        function deleteTheme(themeId) {
+            const themesData = LumaData.getThemes();
+            themesData.themes = themesData.themes.filter(t => t.id !== themeId);
+            
+            // If deleting active theme, switch to default
+            if (themesData.activeTheme === themeId) {
+                themesData.activeTheme = 'default';
+                const defaultTheme = themesData.themes.find(t => t.id === 'default');
+                applyTheme(defaultTheme);
+            }
+            
+            LumaData.set('luma_themes', themesData);
+            loadThemes();
+        }
+
+        // Load and display themes
+        function loadThemes() {
+            const themesData = LumaData.getThemes();
+            
+            // Ensure predefined themes exist
+            predefinedThemes.forEach(predefinedTheme => {
+                if (!themesData.themes.find(t => t.id === predefinedTheme.id)) {
+                    themesData.themes.push(predefinedTheme);
+                }
+            });
+            
+            LumaData.set('luma_themes', themesData);
+            
+            // Display themes
+            const grid = document.getElementById('themes-grid');
+            grid.innerHTML = '';
+            
+            themesData.themes.forEach(theme => {
+                const card = createThemeCard(theme);
+                if (theme.id === themesData.activeTheme) {
+                    card.classList.add('active');
+                }
+                grid.appendChild(card);
+            });
+            
+            // Update active theme display
+            const activeTheme = themesData.themes.find(t => t.id === themesData.activeTheme);
+            if (activeTheme) {
+                updateActiveThemeDisplay(activeTheme);
+            }
+        }
+
+        // Handle custom theme creation
+        document.getElementById('custom-theme-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const themeName = document.getElementById('theme-name').value.trim();
+            const newTheme = {
+                id: generateUUID(),
+                name: themeName,
+                description: 'Custom theme',
+                primary: document.getElementById('color-primary').value,
+                accentCalm: document.getElementById('color-accent-calm').value,
+                accentFocus: document.getElementById('color-accent-focus').value,
+                accentStress: document.getElementById('color-accent-stress').value,
+                accentEnergetic: document.getElementById('color-accent-energetic').value,
+                background: document.getElementById('color-background').value,
+                isPredefined: false
+            };
+            
+            // Add to themes
+            const themesData = LumaData.getThemes();
+            themesData.themes.push(newTheme);
+            LumaData.set('luma_themes', themesData);
+            
+            // Reset form
+            e.target.reset();
+            
+            // Reload themes
+            loadThemes();
+            
+            // Apply the new theme
+            applyTheme(newTheme);
+            
+            // Scroll to themes grid
+            document.getElementById('themes-grid').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadThemes();
+            
+            // Apply current theme on page load
+            const themesData = LumaData.getThemes();
+            const activeTheme = themesData.themes.find(t => t.id === themesData.activeTheme);
+            if (activeTheme) {
+                applyTheme(activeTheme);
+            }
+        });
+    </script>
+</body>
+</html>
+""

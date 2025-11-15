@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Import Data - LumaStudy</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div id="header-container"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Import Your Data</h1>
+      <p>Restore your LumaStudy data from a backup file</p>
+    </div>
+
+    <div class="glass-card" style="margin-bottom: 2rem;">
+      <div class="import-warning">
+        <h3>⚠️ Important Notice</h3>
+        <p>Importing data will <strong>replace all your current data</strong>. Make sure to backup your current data first if you want to keep it.</p>
+        <div style="margin-top: 1rem;">
+          <a href="backup.html" class="btn btn-secondary btn-small">
+            <span class="btn-icon">📥</span>
+            Backup Current Data First
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card" style="margin-bottom: 2rem;">
+      <div class="import-section">
+        <h2>Select Backup File</h2>
+        <div class="file-upload-area" id="file-upload-area">
+          <input type="file" id="file-input" accept=".json" style="display: none;">
+          <div style="text-align: center;">
+            <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;">📁</div>
+            <button id="select-file-btn" class="btn btn-primary">
+              <span class="btn-icon">📂</span>
+              Choose Backup File
+            </button>
+            <p id="file-name" class="file-name" style="margin-top: 1rem;">No file selected</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="file-preview" class="file-preview" style="display: none;">
+        <h3>📊 File Preview</h3>
+        <div id="preview-content" class="preview-content"></div>
+      </div>
+
+      <div class="import-actions" id="import-actions" style="display: none;">
+        <button id="import-btn" class="btn btn-primary">
+          <span class="btn-icon">📤</span>
+          Import Data
+        </button>
+        <button id="cancel-btn" class="btn btn-secondary">
+          Cancel
+        </button>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <h2>💡 Import Guidelines</h2>
+      <ul class="tips-list">
+        <li>Only import files that were exported from LumaStudy</li>
+        <li>The file must be in valid JSON format</li>
+        <li>All current data will be replaced with the imported data</li>
+        <li>After import, the page will refresh to show your restored data</li>
+        <li>If import fails, your current data will remain unchanged</li>
+        <li>Make sure the file is not corrupted or modified</li>
+      </ul>
+    </div>
+  </main>
+
+  <div id="footer-container"></div>
+
+  <script src="../script.js"></script>
+  <script>
+    // Load components
+    loadComponent('header', document.getElementById('header-container'));
+    loadComponent('footer', document.getElementById('footer-container'));
+
+    let selectedFile = null;
+    let fileData = null;
+
+    const fileInput = document.getElementById('file-input');
+    const selectFileBtn = document.getElementById('select-file-btn');
+    const fileNameDisplay = document.getElementById('file-name');
+    const importBtn = document.getElementById('import-btn');
+    const cancelBtn = document.getElementById('cancel-btn');
+    const filePreview = document.getElementById('file-preview');
+    const previewContent = document.getElementById('preview-content');
+
+    // Select file button
+    selectFileBtn.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    // File input change
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        selectedFile = file;
+        fileNameDisplay.textContent = `✓ ${file.name}`;
+        fileNameDisplay.style.color = 'var(--accent-focus)';
+        readFile(file);
+      }
+    });
+
+    // Drag and drop support
+    const uploadArea = document.getElementById('file-upload-area');
+    
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.style.borderColor = 'var(--primary)';
+      uploadArea.style.background = 'rgba(161, 196, 253, 0.1)';
+    });
+    
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.style.borderColor = '';
+      uploadArea.style.background = '';
+    });
+    
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.style.borderColor = '';
+      uploadArea.style.background = '';
+      
+      const file = e.dataTransfer.files[0];
+      if (file && file.type === 'application/json') {
+        selectedFile = file;
+        fileNameDisplay.textContent = `✓ ${file.name}`;
+        fileNameDisplay.style.color = 'var(--accent-focus)';
+        readFile(file);
+      } else {
+        showErrorModal('Invalid File', 'Please select a valid JSON backup file.');
+      }
+    });
+
+    // Read and validate file
+    function readFile(file) {
+      const reader = new FileReader();
+      
+      // Show loading state
+      filePreview.style.display = 'block';
+      previewContent.innerHTML = '<div class="loading-state"><div class="loading-spinner-large"></div><p>Reading file...</p></div>';
+      
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          
+          // Validate data structure
+          if (!data.luma_user && !data.luma_sessions && !data.luma_moods) {
+            throw new Error('Invalid backup file structure');
+          }
+          
+          fileData = data;
+          displayPreview(data);
+          document.getElementById('import-actions').style.display = 'flex';
+        } catch (error) {
+          showErrorModal(
+            'Invalid File',
+            'The selected file is not a valid LumaStudy backup. Please select a file that was exported from LumaStudy.'
+          );
+          fileData = null;
+          filePreview.style.display = 'none';
+          document.getElementById('import-actions').style.display = 'none';
+          fileNameDisplay.textContent = 'No file selected';
+          fileNameDisplay.style.color = '';
+        }
+      };
+
+      reader.onerror = () => {
+        showErrorModal('Read Error', 'Error reading file. Please try again.');
+        fileData = null;
+        filePreview.style.display = 'none';
+        document.getElementById('import-actions').style.display = 'none';
+      };
+
+      reader.readAsText(file);
+    }
+
+    // Display file preview
+    function displayPreview(data) {
+      const summary = {
+        user: data.luma_user ? 'Yes' : 'No',
+        moods: (data.luma_moods?.history || []).length,
+        syllabi: (data.luma_syllabus?.syllabi || []).length,
+        units: (data.luma_units?.units || []).length,
+        topics: (data.luma_topics?.topics || []).length,
+        flashcards: (data.luma_flashcards?.cards || []).length,
+        quizzes: (data.luma_quizzes?.quizzes || []).length,
+        sessions: (data.luma_sessions?.sessions || []).length
+      };
+
+      const previewHTML = `
+        <div class="summary-grid">
+          <div class="summary-item">
+            <span class="summary-label">User Profile:</span>
+            <span class="summary-value">${summary.user}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Mood Entries:</span>
+            <span class="summary-value">${summary.moods}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Syllabi:</span>
+            <span class="summary-value">${summary.syllabi}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Units:</span>
+            <span class="summary-value">${summary.units}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Topics:</span>
+            <span class="summary-value">${summary.topics}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Flashcards:</span>
+            <span class="summary-value">${summary.flashcards}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Quizzes:</span>
+            <span class="summary-value">${summary.quizzes}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Study Sessions:</span>
+            <span class="summary-value">${summary.sessions}</span>
+          </div>
+        </div>
+      `;
+
+      previewContent.innerHTML = previewHTML;
+      filePreview.style.display = 'block';
+    }
+
+    // Import data function
+    function importData(data) {
+      try {
+        // Import all data
+        if (data.luma_user) LumaData.set('luma_user', data.luma_user);
+        if (data.luma_moods) LumaData.set('luma_moods', data.luma_moods);
+        if (data.luma_syllabus) LumaData.set('luma_syllabus', data.luma_syllabus);
+        if (data.luma_units) LumaData.set('luma_units', data.luma_units);
+        if (data.luma_topics) LumaData.set('luma_topics', data.luma_topics);
+        if (data.luma_flashcards) LumaData.set('luma_flashcards', data.luma_flashcards);
+        if (data.luma_quizzes) LumaData.set('luma_quizzes', data.luma_quizzes);
+        if (data.luma_sessions) LumaData.set('luma_sessions', data.luma_sessions);
+        if (data.luma_settings) LumaData.set('luma_settings', data.luma_settings);
+        if (data.luma_themes) LumaData.set('luma_themes', data.luma_themes);
+        
+        return true;
+      } catch (error) {
+        console.error('Import error:', error);
+        return false;
+      }
+    }
+
+    // Import button handler
+    importBtn.addEventListener('click', () => {
+      if (!fileData) {
+        showErrorModal('No File', 'Please select a file first.');
+        return;
+      }
+
+      showConfirmDialog(
+        'Confirm Import',
+        'Are you sure you want to import this data? This will replace all your current data. This action cannot be undone.',
+        () => {
+          // User confirmed
+          const btn = importBtn;
+          const originalHTML = btn.innerHTML;
+          
+          btn.innerHTML = '<span class="btn-icon">⏳</span> Importing...';
+          btn.disabled = true;
+          cancelBtn.disabled = true;
+          
+          setTimeout(() => {
+            const success = importData(fileData);
+            
+            if (success) {
+              btn.innerHTML = '<span class="btn-icon">✓</span> Imported!';
+              btn.style.background = 'linear-gradient(135deg, #10B981, #34D399)';
+              
+              showSuccessModal(
+                'Import Successful!',
+                'Your data has been imported successfully. Redirecting to dashboard...'
+              );
+              
+              setTimeout(() => {
+                window.location.href = '/pages/dashboard.html';
+              }, 2000);
+            } else {
+              btn.innerHTML = originalHTML;
+              btn.disabled = false;
+              cancelBtn.disabled = false;
+              
+              showErrorModal(
+                'Import Failed',
+                'Failed to import data. Please check the file and try again.'
+              );
+            }
+          }, 500);
+        },
+        () => {
+          // User cancelled
+          console.log('Import cancelled');
+        }
+      );
+    });
+
+    // Cancel button handler
+    cancelBtn.addEventListener('click', () => {
+      if (confirm('Are you sure you want to cancel? Any selected file will be discarded.')) {
+        window.location.href = '/pages/dashboard.html';
+      }
+    });
+  </script>
+</body>
+</html>

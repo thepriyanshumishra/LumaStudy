@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Topic - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="container">
+        <div class="breadcrumb">
+            <a href="syllabus-list.html">Syllabi</a>
+            <span class="breadcrumb-separator">›</span>
+            <a href="#" id="breadcrumb-syllabus">Loading...</a>
+            <span class="breadcrumb-separator">›</span>
+            <a href="#" id="breadcrumb-unit">Loading...</a>
+            <span class="breadcrumb-separator">›</span>
+            <span id="breadcrumb-topic">Loading...</span>
+        </div>
+
+        <div class="page-header">
+            <h1 id="topic-title">Loading...</h1>
+        </div>
+
+        <!-- Notes Editor Section -->
+        <div class="glass-card notes-editor">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h2>Notes</h2>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-secondary" onclick="togglePreview()" id="preview-btn">Preview</button>
+                    <button class="btn btn-primary" onclick="saveNotes()">Save Notes</button>
+                </div>
+            </div>
+
+            <div class="editor-toolbar">
+                <button class="editor-btn" onclick="insertMarkdown('**', '**')" title="Bold">B</button>
+                <button class="editor-btn" onclick="insertMarkdown('*', '*')" title="Italic">I</button>
+                <button class="editor-btn" onclick="insertMarkdown('# ', '')" title="Heading">#</button>
+                <button class="editor-btn" onclick="insertMarkdown('- ', '')" title="List">•</button>
+                <button class="editor-btn" onclick="insertMarkdown('`', '`')" title="Code">&lt;/&gt;</button>
+            </div>
+
+            <div id="editor-view">
+                <textarea id="notes-textarea" class="notes-textarea" placeholder="Write your notes here... Markdown is supported!"></textarea>
+            </div>
+
+            <div id="preview-view" style="display: none;">
+                <div id="notes-preview" class="notes-preview glass-card"></div>
+            </div>
+
+            <small class="form-hint" style="margin-top: 0.5rem; display: block;">
+                Supports Markdown: **bold**, *italic*, # headings, - lists, `code`
+            </small>
+        </div>
+
+
+        <!-- Linked Resources Section -->
+        <div class="linked-resources">
+            <div class="resource-section glass-card">
+                <h3>🃏 Flashcards</h3>
+                <div id="flashcards-list" class="resource-list">
+                    <div class="resource-empty">No flashcards linked yet</div>
+                </div>
+                <button class="btn btn-secondary btn-block" style="margin-top: 1rem;" onclick="linkFlashcard()">
+                    Link Flashcard Deck
+                </button>
+            </div>
+
+            <div class="resource-section glass-card">
+                <h3>📊 Quizzes</h3>
+                <div id="quizzes-list" class="resource-list">
+                    <div class="resource-empty">No quizzes linked yet</div>
+                </div>
+                <button class="btn btn-secondary btn-block" style="margin-top: 1rem;" onclick="linkQuiz()">
+                    Link Quiz
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        let currentTopicId = null;
+        let currentUnitId = null;
+        let currentSyllabusId = null;
+        let isPreviewMode = false;
+
+        // Get topic ID from URL
+        function getTopicId() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('id');
+        }
+
+        // Load topic details
+        function loadTopicDetails() {
+            currentTopicId = getTopicId();
+            
+            if (!currentTopicId) {
+                alert('No topic specified');
+                window.location.href = 'syllabus-list.html';
+                return;
+            }
+
+            const topicsData = LumaData.getTopics();
+            const topic = topicsData.topics.find(t => t.id === currentTopicId);
+
+            if (!topic) {
+                alert('Topic not found');
+                window.location.href = 'syllabus-list.html';
+                return;
+            }
+
+            currentUnitId = topic.unitId;
+
+            // Load unit info
+            const unitsData = LumaData.getUnits();
+            const unit = unitsData.units.find(u => u.id === currentUnitId);
+
+            if (unit) {
+                currentSyllabusId = unit.syllabusId;
+                
+                const breadcrumbUnit = document.getElementById('breadcrumb-unit');
+                breadcrumbUnit.textContent = unit.title;
+                breadcrumbUnit.href = `unit-detail.html?id=${unit.id}`;
+
+                // Load syllabus info
+                const syllabusData = LumaData.getSyllabi();
+                const syllabus = syllabusData.syllabi.find(s => s.id === currentSyllabusId);
+
+                if (syllabus) {
+                    const breadcrumbSyllabus = document.getElementById('breadcrumb-syllabus');
+                    breadcrumbSyllabus.textContent = syllabus.title;
+                    breadcrumbSyllabus.href = `syllabus-detail.html?id=${syllabus.id}`;
+                }
+            }
+
+            document.getElementById('topic-title').textContent = topic.title;
+            document.getElementById('breadcrumb-topic').textContent = topic.title;
+            document.getElementById('notes-textarea').value = topic.notes || '';
+
+            loadLinkedResources(topic);
+        }
+
+        // Load linked flashcards and quizzes
+        function loadLinkedResources(topic) {
+            const flashcardsData = LumaData.getFlashcards();
+            const quizzesData = LumaData.getQuizzes();
+
+            // Load flashcards
+            const flashcardsList = document.getElementById('flashcards-list');
+            const linkedDecks = flashcardsData.decks.filter(d => 
+                (topic.flashcardIds || []).includes(d.id)
+            );
+
+            if (linkedDecks.length > 0) {
+                flashcardsList.innerHTML = linkedDecks.map(deck => {
+                    const cardCount = flashcardsData.cards.filter(c => c.deckId === deck.id).length;
+                    return `
+                        <div class="resource-item">
+                            <div>
+                                <div style="font-weight: 600;">${sanitizeHTML(deck.title)}</div>
+                                <div style="font-size: 0.85rem; color: var(--text-secondary);">${cardCount} cards</div>
+                            </div>
+                            <a href="flashcard-review.html?deckId=${deck.id}" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                                Review
+                            </a>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                flashcardsList.innerHTML = '<div class="resource-empty">No flashcards linked yet</div>';
+            }
+
+            // Load quizzes
+            const quizzesList = document.getElementById('quizzes-list');
+            const linkedQuizzes = quizzesData.quizzes.filter(q => 
+                (topic.quizIds || []).includes(q.id)
+            );
+
+            if (linkedQuizzes.length > 0) {
+                quizzesList.innerHTML = linkedQuizzes.map(quiz => {
+                    const questionCount = quizzesData.questions.filter(q => q.quizId === quiz.id).length;
+                    return `
+                        <div class="resource-item">
+                            <div>
+                                <div style="font-weight: 600;">${sanitizeHTML(quiz.title)}</div>
+                                <div style="font-size: 0.85rem; color: var(--text-secondary);">${questionCount} questions</div>
+                            </div>
+                            <a href="quiz-start.html?quizId=${quiz.id}" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                                Start
+                            </a>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                quizzesList.innerHTML = '<div class="resource-empty">No quizzes linked yet</div>';
+            }
+        }
+
+        // Save notes
+        function saveNotes() {
+            const notes = document.getElementById('notes-textarea').value;
+            const topicsData = LumaData.getTopics();
+            
+            const topicIndex = topicsData.topics.findIndex(t => t.id === currentTopicId);
+            
+            if (topicIndex !== -1) {
+                topicsData.topics[topicIndex].notes = notes;
+                topicsData.topics[topicIndex].updatedAt = Date.now();
+                
+                if (LumaData.set('luma_topics', topicsData)) {
+                    // Show success feedback
+                    const saveBtn = event.target;
+                    const originalText = saveBtn.textContent;
+                    saveBtn.textContent = '✓ Saved';
+                    saveBtn.classList.add('btn-success');
+                    
+                    setTimeout(() => {
+                        saveBtn.textContent = originalText;
+                        saveBtn.classList.remove('btn-success');
+                    }, 2000);
+                } else {
+                    alert('Failed to save notes. Please try again.');
+                }
+            }
+        }
+
+        // Toggle preview mode
+        function togglePreview() {
+            isPreviewMode = !isPreviewMode;
+            const editorView = document.getElementById('editor-view');
+            const previewView = document.getElementById('preview-view');
+            const previewBtn = document.getElementById('preview-btn');
+
+            if (isPreviewMode) {
+                const notes = document.getElementById('notes-textarea').value;
+                const preview = document.getElementById('notes-preview');
+                
+                // Render markdown
+                if (typeof marked !== 'undefined') {
+                    preview.innerHTML = marked.parse(notes || '*No notes yet*');
+                } else {
+                    preview.innerHTML = notes.replace(/\n/g, '<br>');
+                }
+                
+                editorView.style.display = 'none';
+                previewView.style.display = 'block';
+                previewBtn.textContent = 'Edit';
+            } else {
+                editorView.style.display = 'block';
+                previewView.style.display = 'none';
+                previewBtn.textContent = 'Preview';
+            }
+        }
+
+        // Insert markdown syntax
+        function insertMarkdown(before, after) {
+            const textarea = document.getElementById('notes-textarea');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const text = textarea.value;
+            const selectedText = text.substring(start, end);
+            
+            const newText = text.substring(0, start) + before + selectedText + after + text.substring(end);
+            textarea.value = newText;
+            
+            // Set cursor position
+            const newCursorPos = start + before.length + selectedText.length + after.length;
+            textarea.focus();
+            textarea.setSelectionRange(newCursorPos, newCursorPos);
+        }
+
+        // Link flashcard deck (placeholder for future implementation)
+        function linkFlashcard() {
+            alert('Flashcard linking will be available once the flashcard system is implemented. For now, you can create flashcards and they will be automatically linked to this topic.');
+        }
+
+        // Link quiz (placeholder for future implementation)
+        function linkQuiz() {
+            alert('Quiz linking will be available once the quiz system is implemented. For now, you can create quizzes and they will be automatically linked to this topic.');
+        }
+
+        // Sanitize HTML
+        function sanitizeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Auto-save notes every 30 seconds
+        let autoSaveInterval;
+        function startAutoSave() {
+            autoSaveInterval = setInterval(() => {
+                const notes = document.getElementById('notes-textarea').value;
+                const topicsData = LumaData.getTopics();
+                const topicIndex = topicsData.topics.findIndex(t => t.id === currentTopicId);
+                
+                if (topicIndex !== -1) {
+                    const currentNotes = topicsData.topics[topicIndex].notes;
+                    // Only save if notes have changed
+                    if (notes !== currentNotes) {
+                        topicsData.topics[topicIndex].notes = notes;
+                        topicsData.topics[topicIndex].updatedAt = Date.now();
+                        LumaData.set('luma_topics', topicsData);
+                        console.log('Notes auto-saved');
+                    }
+                }
+            }, 30000); // 30 seconds
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTopicDetails();
+            startAutoSave();
+        });
+
+        // Clean up on page unload
+        window.addEventListener('beforeunload', function() {
+            if (autoSaveInterval) {
+                clearInterval(autoSaveInterval);
+            }
+        });
+    </script>
+</body>
+</html>

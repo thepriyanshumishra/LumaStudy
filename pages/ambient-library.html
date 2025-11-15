@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambient Sound Library - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <h1>🎵 Ambient Sound Library</h1>
+            <p>Choose focus-enhancing sounds for your study sessions</p>
+        </div>
+
+        <div class="ambient-controls">
+            <a href="ambient-manage.html" class="btn btn-secondary">
+                <span>📁</span> Manage Custom Sounds
+            </a>
+        </div>
+
+        <div class="ambient-grid" id="ambientGrid">
+            <!-- Built-in ambient sounds -->
+            <div class="glass-card glass-card-hover ambient-card" data-sound-id="rain" data-sound-url="https://cdn.pixabay.com/download/audio/2022/05/13/audio_257112e3bb.mp3">
+                <div class="ambient-icon">🌧️</div>
+                <h3>Rain Sounds</h3>
+                <p>Gentle rainfall for deep focus</p>
+                <div class="ambient-actions">
+                    <button class="btn btn-small preview-btn" onclick="previewSound(this)">
+                        <span class="play-icon">▶️</span> Preview
+                    </button>
+                    <button class="btn btn-primary btn-small select-btn" onclick="selectSound('rain', 'https://cdn.pixabay.com/download/audio/2022/05/13/audio_257112e3bb.mp3', 'Rain Sounds')">
+                        Select
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-card glass-card-hover ambient-card" data-sound-id="ocean" data-sound-url="https://cdn.pixabay.com/download/audio/2022/06/07/audio_c2c6c0d5aa.mp3">
+                <div class="ambient-icon">🌊</div>
+                <h3>Ocean Waves</h3>
+                <p>Calming waves for relaxation</p>
+                <div class="ambient-actions">
+                    <button class="btn btn-small preview-btn" onclick="previewSound(this)">
+                        <span class="play-icon">▶️</span> Preview
+                    </button>
+                    <button class="btn btn-primary btn-small select-btn" onclick="selectSound('ocean', 'https://cdn.pixabay.com/download/audio/2022/06/07/audio_c2c6c0d5aa.mp3', 'Ocean Waves')">
+                        Select
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-card glass-card-hover ambient-card" data-sound-id="forest" data-sound-url="https://cdn.pixabay.com/download/audio/2022/03/10/audio_4e5d03f527.mp3">
+                <div class="ambient-icon">🌲</div>
+                <h3>Forest Ambience</h3>
+                <p>Birds and nature sounds</p>
+                <div class="ambient-actions">
+                    <button class="btn btn-small preview-btn" onclick="previewSound(this)">
+                        <span class="play-icon">▶️</span> Preview
+                    </button>
+                    <button class="btn btn-primary btn-small select-btn" onclick="selectSound('forest', 'https://cdn.pixabay.com/download/audio/2022/03/10/audio_4e5d03f527.mp3', 'Forest Ambience')">
+                        Select
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-card glass-card-hover ambient-card" data-sound-id="cafe" data-sound-url="https://cdn.pixabay.com/download/audio/2021/08/09/audio_12b0c7443c.mp3">
+                <div class="ambient-icon">☕</div>
+                <h3>Coffee Shop</h3>
+                <p>Ambient cafe chatter</p>
+                <div class="ambient-actions">
+                    <button class="btn btn-small preview-btn" onclick="previewSound(this)">
+                        <span class="play-icon">▶️</span> Preview
+                    </button>
+                    <button class="btn btn-primary btn-small select-btn" onclick="selectSound('cafe', 'https://cdn.pixabay.com/download/audio/2021/08/09/audio_12b0c7443c.mp3', 'Coffee Shop')">
+                        Select
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-card glass-card-hover ambient-card" data-sound-id="whitenoise" data-sound-url="https://cdn.pixabay.com/download/audio/2022/03/15/audio_c610232532.mp3">
+                <div class="ambient-icon">📻</div>
+                <h3>White Noise</h3>
+                <p>Pure focus enhancement</p>
+                <div class="ambient-actions">
+                    <button class="btn btn-small preview-btn" onclick="previewSound(this)">
+                        <span class="play-icon">▶️</span> Preview
+                    </button>
+                    <button class="btn btn-primary btn-small select-btn" onclick="selectSound('whitenoise', 'https://cdn.pixabay.com/download/audio/2022/03/15/audio_c610232532.mp3', 'White Noise')">
+                        Select
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-card glass-card-hover ambient-card" data-sound-id="fireplace" data-sound-url="https://cdn.pixabay.com/download/audio/2022/01/18/audio_d1718ab41b.mp3">
+                <div class="ambient-icon">🔥</div>
+                <h3>Fireplace</h3>
+                <p>Cozy crackling fire</p>
+                <div class="ambient-actions">
+                    <button class="btn btn-small preview-btn" onclick="previewSound(this)">
+                        <span class="play-icon">▶️</span> Preview
+                    </button>
+                    <button class="btn btn-primary btn-small select-btn" onclick="selectSound('fireplace', 'https://cdn.pixabay.com/download/audio/2022/01/18/audio_d1718ab41b.mp3', 'Fireplace')">
+                        Select
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom sounds will be loaded here -->
+        <div id="customSoundsSection" style="display: none;">
+            <h2 style="margin-top: 3rem;">Your Custom Sounds</h2>
+            <div class="ambient-grid" id="customSoundsGrid"></div>
+        </div>
+
+        <!-- Hidden audio element for preview -->
+        <audio id="previewAudio" style="display: none;"></audio>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        let currentPreviewAudio = null;
+        let currentPreviewButton = null;
+
+        // Load custom sounds on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCustomSounds();
+            highlightSelectedSound();
+        });
+
+        function loadCustomSounds() {
+            const settings = LumaData.getSettings();
+            const customSounds = settings.customSounds || [];
+
+            if (customSounds.length > 0) {
+                document.getElementById('customSoundsSection').style.display = 'block';
+                const grid = document.getElementById('customSoundsGrid');
+                grid.innerHTML = '';
+
+                customSounds.forEach(sound => {
+                    const card = document.createElement('div');
+                    card.className = 'glass-card glass-card-hover ambient-card';
+                    card.setAttribute('data-sound-id', sound.id);
+                    card.setAttribute('data-sound-url', sound.url);
+                    card.innerHTML = `
+                        <div class="ambient-icon">🎵</div>
+                        <h3>${sanitizeHTML(sound.name)}</h3>
+                        <p>Custom sound</p>
+                        <div class="ambient-actions">
+                            <button class="btn btn-small preview-btn" onclick="previewSound(this)">
+                                <span class="play-icon">▶️</span> Preview
+                            </button>
+                            <button class="btn btn-primary btn-small select-btn" onclick="selectSound('${sound.id}', '${sound.url}', '${sanitizeHTML(sound.name)}')">
+                                Select
+                            </button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            }
+        }
+
+        function highlightSelectedSound() {
+            const settings = LumaData.getSettings();
+            const selectedSoundId = settings.ambientSound;
+
+            if (selectedSoundId) {
+                const allCards = document.querySelectorAll('.ambient-card');
+                allCards.forEach(card => {
+                    if (card.getAttribute('data-sound-id') === selectedSoundId) {
+                        card.classList.add('selected');
+                    }
+                });
+            }
+        }
+
+        function previewSound(button) {
+            const card = button.closest('.ambient-card');
+            const soundUrl = card.getAttribute('data-sound-url');
+            const audio = document.getElementById('previewAudio');
+            const playIcon = button.querySelector('.play-icon');
+
+            // If clicking the same button, toggle play/pause
+            if (currentPreviewButton === button) {
+                if (audio.paused) {
+                    audio.play();
+                    playIcon.textContent = '⏸️';
+                } else {
+                    audio.pause();
+                    playIcon.textContent = '▶️';
+                }
+                return;
+            }
+
+            // Stop current preview if playing
+            if (currentPreviewAudio) {
+                currentPreviewAudio.pause();
+                currentPreviewAudio.currentTime = 0;
+                if (currentPreviewButton) {
+                    currentPreviewButton.querySelector('.play-icon').textContent = '▶️';
+                }
+            }
+
+            // Start new preview
+            audio.src = soundUrl;
+            audio.volume = 0.5;
+            audio.loop = true;
+            audio.play();
+            playIcon.textContent = '⏸️';
+
+            currentPreviewAudio = audio;
+            currentPreviewButton = button;
+
+            // Reset button when audio ends
+            audio.onended = function() {
+                playIcon.textContent = '▶️';
+                currentPreviewAudio = null;
+                currentPreviewButton = null;
+            };
+        }
+
+        function selectSound(soundId, soundUrl, soundName) {
+            // Stop preview if playing
+            if (currentPreviewAudio) {
+                currentPreviewAudio.pause();
+                currentPreviewAudio.currentTime = 0;
+                if (currentPreviewButton) {
+                    currentPreviewButton.querySelector('.play-icon').textContent = '▶️';
+                }
+                currentPreviewAudio = null;
+                currentPreviewButton = null;
+            }
+
+            // Save to settings
+            const settings = LumaData.getSettings();
+            settings.ambientSound = soundId;
+            settings.ambientSoundUrl = soundUrl;
+            settings.ambientSoundName = soundName;
+            LumaData.set('luma_settings', settings);
+
+            // Show confirmation
+            alert(`✓ ${soundName} selected! You can now play it from the Ambient Player.`);
+
+            // Redirect to player
+            window.location.href = 'ambient-player.html';
+        }
+
+        function sanitizeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

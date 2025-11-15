@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Flashcard - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div id="header-container"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <h1>✨ Create Flashcard</h1>
+            <p class="subtitle">Add a new flashcard to your deck</p>
+        </div>
+
+        <div class="form-container">
+            <div class="glass-card">
+                <form id="flashcard-form">
+                    <!-- Deck Selection -->
+                    <div class="form-group">
+                        <label for="deck-select">Select Deck *</label>
+                        <select id="deck-select" required>
+                            <option value="">Choose a deck...</option>
+                        </select>
+                        <small>Or <a href="#" id="create-deck-link">create a new deck</a></small>
+                    </div>
+
+                    <!-- New Deck Section (hidden by default) -->
+                    <div id="new-deck-section" style="display: none;">
+                        <div class="form-group">
+                            <label for="new-deck-title">New Deck Title *</label>
+                            <input type="text" id="new-deck-title" placeholder="e.g., Biology Chapter 3">
+                        </div>
+                        <div class="form-group">
+                            <label for="new-deck-description">Deck Description</label>
+                            <textarea id="new-deck-description" rows="2" placeholder="Brief description of this deck"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="topic-select">Link to Topic (Optional)</label>
+                            <select id="topic-select">
+                                <option value="">No topic</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Card Front -->
+                    <div class="form-group">
+                        <label for="card-front">Front (Question) *</label>
+                        <textarea id="card-front" rows="4" required placeholder="Enter the question or prompt"></textarea>
+                    </div>
+
+                    <!-- Card Back -->
+                    <div class="form-group">
+                        <label for="card-back">Back (Answer) *</label>
+                        <textarea id="card-back" rows="4" required placeholder="Enter the answer or explanation"></textarea>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Save Flashcard</button>
+                        <button type="button" id="save-and-new" class="btn btn-secondary">Save & Add Another</button>
+                        <a href="flashcards-home.html" class="btn btn-outline">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="../script.js"></script>
+    <script>
+        let saveAndContinue = false;
+
+        // Load existing decks and topics
+        function loadDecksAndTopics() {
+            const flashcardsData = LumaData.getFlashcards();
+            const topicsData = LumaData.getTopics();
+            const deckSelect = document.getElementById('deck-select');
+            const topicSelect = document.getElementById('topic-select');
+            
+            // Populate deck dropdown
+            if (flashcardsData.decks && flashcardsData.decks.length > 0) {
+                flashcardsData.decks.forEach(deck => {
+                    const option = document.createElement('option');
+                    option.value = deck.id;
+                    option.textContent = deck.title;
+                    deckSelect.appendChild(option);
+                });
+            }
+            
+            // Populate topic dropdown
+            if (topicsData.topics && topicsData.topics.length > 0) {
+                topicsData.topics.forEach(topic => {
+                    const option = document.createElement('option');
+                    option.value = topic.id;
+                    option.textContent = topic.title;
+                    topicSelect.appendChild(option);
+                });
+            }
+
+            // Check if deckId is in URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const deckId = urlParams.get('deckId');
+            if (deckId) {
+                deckSelect.value = deckId;
+            }
+        }
+
+        // Toggle new deck section
+        document.getElementById('create-deck-link').addEventListener('click', function(e) {
+            e.preventDefault();
+            const newDeckSection = document.getElementById('new-deck-section');
+            const deckSelect = document.getElementById('deck-select');
+            
+            if (newDeckSection.style.display === 'none') {
+                newDeckSection.style.display = 'block';
+                deckSelect.disabled = true;
+                deckSelect.required = false;
+                document.getElementById('new-deck-title').required = true;
+                this.textContent = 'select existing deck';
+            } else {
+                newDeckSection.style.display = 'none';
+                deckSelect.disabled = false;
+                deckSelect.required = true;
+                document.getElementById('new-deck-title').required = false;
+                this.textContent = 'create a new deck';
+            }
+        });
+
+        // Handle form submission
+        document.getElementById('flashcard-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            saveFlashcard();
+        });
+
+        document.getElementById('save-and-new').addEventListener('click', function() {
+            saveAndContinue = true;
+            document.getElementById('flashcard-form').requestSubmit();
+        });
+
+        function saveFlashcard() {
+            const flashcardsData = LumaData.getFlashcards();
+            const deckSelect = document.getElementById('deck-select');
+            const newDeckSection = document.getElementById('new-deck-section');
+            let deckId = deckSelect.value;
+
+            // Create new deck if needed
+            if (newDeckSection.style.display !== 'none') {
+                const newDeckTitle = document.getElementById('new-deck-title').value.trim();
+                const newDeckDescription = document.getElementById('new-deck-description').value.trim();
+                const topicId = document.getElementById('topic-select').value || null;
+
+                if (!newDeckTitle) {
+                    alert('Please enter a deck title');
+                    return;
+                }
+
+                const newDeck = {
+                    id: generateUUID(),
+                    title: newDeckTitle,
+                    description: newDeckDescription,
+                    topicId: topicId,
+                    createdAt: Date.now()
+                };
+
+                flashcardsData.decks.push(newDeck);
+                deckId = newDeck.id;
+            }
+
+            if (!deckId) {
+                alert('Please select or create a deck');
+                return;
+            }
+
+            // Create new flashcard
+            const newCard = {
+                id: generateUUID(),
+                deckId: deckId,
+                front: document.getElementById('card-front').value.trim(),
+                back: document.getElementById('card-back').value.trim(),
+                easeFactor: 2.5,
+                interval: 0,
+                repetitions: 0,
+                nextReview: null,
+                createdAt: Date.now()
+            };
+
+            flashcardsData.cards.push(newCard);
+            
+            // Save to localStorage
+            if (LumaData.set('luma_flashcards', flashcardsData)) {
+                // Award XP and check achievements
+                awardXP('flashcard_created');
+                checkAchievements();
+                
+                if (saveAndContinue) {
+                    // Clear form for next card
+                    document.getElementById('card-front').value = '';
+                    document.getElementById('card-back').value = '';
+                    document.getElementById('card-front').focus();
+                    saveAndContinue = false;
+                    
+                    // Show success message
+                    showNotification('Flashcard saved! Add another one.');
+                } else {
+                    // Redirect to deck view
+                    window.location.href = `flashcard-deck.html?deckId=${deckId}`;
+                }
+            } else {
+                alert('Failed to save flashcard. Please try again.');
+            }
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification success';
+            notification.textContent = message;
+            notification.style.cssText = 'position: fixed; top: 20px; right: 20px; padding: 1rem 2rem; background: var(--accent-focus); color: white; border-radius: 10px; z-index: 1000; animation: slideIn 0.3s ease;';
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDecksAndTopics();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mood Performance - LumaStudy</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div id="header-container"></div>
+    
+    <main class="page-content">
+        <div class="page-hero">
+            <h1 class="page-title">😊 Mood Performance</h1>
+            <p class="page-subtitle">Understand how your mood affects your learning</p>
+        </div>
+
+        <!-- Mood Comparison Chart -->
+        <div class="glass-card chart-container">
+            <h2>Study Time by Mood</h2>
+            <p class="section-subtitle">Compare your study patterns across different emotional states</p>
+            <div class="chart-wrapper">
+                <canvas id="moodComparisonChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Mood Statistics Cards -->
+        <div class="glass-card">
+            <h2 style="font-size: 1.8rem; margin-bottom: 1.5rem; padding: 0 1rem;">Mood Statistics</h2>
+            <div id="moodStatsGrid" class="mood-stats-grid">
+                <p class="empty-state">No mood data available yet. Start tracking your mood to see insights!</p>
+            </div>
+        </div>
+
+        <!-- Quiz Performance by Mood -->
+        <div class="glass-card chart-container" id="quizPerformanceSection" style="display: none;">
+            <h2>Quiz Performance by Mood</h2>
+            <p class="section-subtitle">How your mood correlates with quiz scores</p>
+            <div class="chart-wrapper">
+                <canvas id="quizPerformanceChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Insights -->
+        <div class="glass-card chart-container">
+            <h2>Insights & Recommendations</h2>
+            <div id="moodInsights">
+                <p class="empty-state">Complete more study sessions to generate personalized insights.</p>
+            </div>
+        </div>
+
+        <div class="back-link">
+            <a href="analytics.html" class="btn btn-secondary">← Back to Analytics</a>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+    
+    <script src="../script.js"></script>
+    <script>
+        let moodComparisonChart, quizPerformanceChart;
+        
+        function loadMoodPerformance() {
+            const moodStats = getMoodPerformance();
+            
+            if (Object.keys(moodStats).length === 0) {
+                return;
+            }
+            
+            // Display mood statistics cards
+            displayMoodStats(moodStats);
+            
+            // Create mood comparison chart
+            createMoodComparisonChart(moodStats);
+            
+            // Create quiz performance chart if data exists
+            const hasQuizData = Object.values(moodStats).some(stat => stat.quizCount > 0);
+            if (hasQuizData) {
+                document.getElementById('quizPerformanceSection').style.display = 'block';
+                createQuizPerformanceChart(moodStats);
+            }
+            
+            // Generate insights
+            generateInsights(moodStats);
+        }
+        
+        function displayMoodStats(moodStats) {
+            const container = document.getElementById('moodStatsGrid');
+            
+            const moods = ['sleepy', 'stressed', 'energized', 'distracted'];
+            const moodEmojis = {
+                sleepy: '😴',
+                stressed: '😰',
+                energized: '⚡',
+                distracted: '🤔'
+            };
+            const moodLabels = {
+                sleepy: 'Sleepy',
+                stressed: 'Stressed',
+                energized: 'Energized',
+                distracted: 'Distracted'
+            };
+            
+            container.innerHTML = moods.map(mood => {
+                const stats = moodStats[mood];
+                if (!stats || stats.sessionCount === 0) {
+                    return '';
+                }
+                
+                const totalHours = Math.floor(stats.totalTime / 3600);
+                const totalMinutes = Math.floor((stats.totalTime % 3600) / 60);
+                const avgSessionMinutes = Math.round(stats.totalTime / stats.sessionCount / 60);
+                const avgQuizScore = stats.quizCount > 0 ? Math.round(stats.avgQuizScore) : null;
+                
+                return `
+                    <div class="glass-card mood-stat-card">
+                        <div class="mood-stat-header">
+                            <span class="mood-stat-emoji">${moodEmojis[mood]}</span>
+                            <span class="mood-stat-label">${moodLabels[mood]}</span>
+                        </div>
+                        <div class="mood-stat-metrics">
+                            <div class="metric-item">
+                                <span class="metric-label">Total Time</span>
+                                <span class="metric-value">${totalHours}h ${totalMinutes}m</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Sessions</span>
+                                <span class="metric-value">${stats.sessionCount}</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Avg Session</span>
+                                <span class="metric-value">${avgSessionMinutes} min</span>
+                            </div>
+                            ${avgQuizScore !== null ? `
+                                <div class="metric-item">
+                                    <span class="metric-label">Avg Quiz Score</span>
+                                    <span class="metric-value">${avgQuizScore}%</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).filter(Boolean).join('');
+        }
+        
+        function createMoodComparisonChart(moodStats) {
+            const ctx = document.getElementById('moodComparisonChart');
+            
+            const moods = ['sleepy', 'stressed', 'energized', 'distracted'];
+            const moodLabels = {
+                sleepy: '😴 Sleepy',
+                stressed: '😰 Stressed',
+                energized: '⚡ Energized',
+                distracted: '🤔 Distracted'
+            };
+            const moodColors = {
+                sleepy: 'rgba(142, 197, 252, 0.8)',
+                stressed: 'rgba(255, 138, 138, 0.8)',
+                energized: 'rgba(94, 241, 215, 0.8)',
+                distracted: 'rgba(255, 214, 107, 0.8)'
+            };
+            
+            const labels = [];
+            const data = [];
+            const colors = [];
+            
+            moods.forEach(mood => {
+                if (moodStats[mood] && moodStats[mood].sessionCount > 0) {
+                    labels.push(moodLabels[mood]);
+                    data.push((moodStats[mood].totalTime / 3600).toFixed(2));
+                    colors.push(moodColors[mood]);
+                }
+            });
+            
+            if (moodComparisonChart) {
+                moodComparisonChart.destroy();
+            }
+            
+            moodComparisonChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Study Time (hours)',
+                        data: data,
+                        backgroundColor: colors,
+                        borderColor: colors.map(c => c.replace('0.8', '1')),
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(14, 14, 18, 0.9)',
+                            titleColor: '#FFFFFF',
+                            bodyColor: '#FFFFFF',
+                            borderColor: 'rgba(161, 196, 253, 0.5)',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    const hours = Math.floor(context.parsed.y);
+                                    const minutes = Math.round((context.parsed.y - hours) * 60);
+                                    return `${hours}h ${minutes}m`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: 'rgba(255, 255, 255, 0.7)',
+                                callback: function(value) {
+                                    return value + 'h';
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: 'rgba(255, 255, 255, 0.7)'
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function createQuizPerformanceChart(moodStats) {
+            const ctx = document.getElementById('quizPerformanceChart');
+            
+            const moods = ['sleepy', 'stressed', 'energized', 'distracted'];
+            const moodLabels = {
+                sleepy: '😴 Sleepy',
+                stressed: '😰 Stressed',
+                energized: '⚡ Energized',
+                distracted: '🤔 Distracted'
+            };
+            
+            const labels = [];
+            const data = [];
+            
+            moods.forEach(mood => {
+                if (moodStats[mood] && moodStats[mood].quizCount > 0) {
+                    labels.push(moodLabels[mood]);
+                    data.push(Math.round(moodStats[mood].avgQuizScore));
+                }
+            });
+            
+            if (quizPerformanceChart) {
+                quizPerformanceChart.destroy();
+            }
+            
+            quizPerformanceChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Average Quiz Score (%)',
+                        data: data,
+                        backgroundColor: 'rgba(161, 196, 253, 0.2)',
+                        borderColor: 'rgba(161, 196, 253, 1)',
+                        borderWidth: 3,
+                        pointBackgroundColor: 'rgba(161, 196, 253, 1)',
+                        pointBorderColor: '#FFFFFF',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(14, 14, 18, 0.9)',
+                            titleColor: '#FFFFFF',
+                            bodyColor: '#FFFFFF',
+                            borderColor: 'rgba(161, 196, 253, 0.5)',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.parsed.r}%`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                color: 'rgba(255, 255, 255, 0.7)',
+                                backdropColor: 'transparent',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            pointLabels: {
+                                color: 'rgba(255, 255, 255, 0.9)',
+                                font: {
+                                    size: 14
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function generateInsights(moodStats) {
+            const container = document.getElementById('moodInsights');
+            const insights = [];
+            
+            // Find most productive mood
+            let maxTime = 0;
+            let mostProductiveMood = null;
+            Object.keys(moodStats).forEach(mood => {
+                if (moodStats[mood].totalTime > maxTime) {
+                    maxTime = moodStats[mood].totalTime;
+                    mostProductiveMood = mood;
+                }
+            });
+            
+            if (mostProductiveMood) {
+                const moodLabels = {
+                    sleepy: 'sleepy',
+                    stressed: 'stressed',
+                    energized: 'energized',
+                    distracted: 'distracted'
+                };
+                insights.push(`
+                    <div class="insight-item">
+                        <h3>🏆 Most Productive Mood</h3>
+                        <p>You study most when feeling <strong>${moodLabels[mostProductiveMood]}</strong>. 
+                        You've completed ${moodStats[mostProductiveMood].sessionCount} sessions in this mood.</p>
+                    </div>
+                `);
+            }
+            
+            // Find best quiz performance mood
+            let maxScore = 0;
+            let bestQuizMood = null;
+            Object.keys(moodStats).forEach(mood => {
+                if (moodStats[mood].quizCount > 0 && moodStats[mood].avgQuizScore > maxScore) {
+                    maxScore = moodStats[mood].avgQuizScore;
+                    bestQuizMood = mood;
+                }
+            });
+            
+            if (bestQuizMood) {
+                const moodLabels = {
+                    sleepy: 'sleepy',
+                    stressed: 'stressed',
+                    energized: 'energized',
+                    distracted: 'distracted'
+                };
+                insights.push(`
+                    <div class="insight-item">
+                        <h3>🎯 Best Quiz Performance</h3>
+                        <p>You perform best on quizzes when feeling <strong>${moodLabels[bestQuizMood]}</strong>, 
+                        with an average score of ${Math.round(maxScore)}%.</p>
+                    </div>
+                `);
+            }
+            
+            // Recommendation based on data
+            if (moodStats.energized && moodStats.energized.sessionCount > 0) {
+                insights.push(`
+                    <div class="insight-item">
+                        <h3>💡 Recommendation</h3>
+                        <p>Try to schedule your most challenging topics when you're feeling energized. 
+                        Your data shows you're most focused during these sessions.</p>
+                    </div>
+                `);
+            }
+            
+            if (insights.length > 0) {
+                container.innerHTML = insights.join('');
+            }
+        }
+        
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', loadMoodPerformance);
+    </script>
+    
+    <style>
+        .insight-item {
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .insight-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .insight-item h3 {
+            font-size: 1.2rem;
+            margin-bottom: 0.75rem;
+            color: var(--primary);
+        }
+        
+        .insight-item p {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin: 0;
+        }
+        
+        .insight-item strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+    </style>
+</body>
+</html>
